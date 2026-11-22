@@ -3,144 +3,117 @@
 @section('title', 'Deliveries')
 @section('header', 'Deliveries')
 
-@php
-    $windowLabel = function (\App\Models\DeliveryWindow $window): string {
-        $time = \Carbon\Carbon::parse($window->start_time)->format('g:i A') . ' - ' . \Carbon\Carbon::parse($window->end_time)->format('g:i A');
-
-        if ($window->schedule_type === \App\Models\DeliveryWindow::TYPE_SPECIFIC_DATE) {
-            return $window->delivery_date?->format('M d, Y') . ' · ' . $time;
-        }
-
-        return $window->recurringDayLabel() . ' · ' . $time;
-    };
-@endphp
-
 @section('content')
 <div>
     <div class="page-header animate-in">
-        <div class="page-header-content flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+        <div class="page-header-content flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
-                <h1 class="heading-serif text-3xl font-semibold text-white mb-1">Deliveries</h1>
-                <p style="color: var(--color-sage-light); opacity: 0.9;">Review scheduled deliveries and driver assignments.</p>
+                <p class="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/55">Dispatch</p>
+                <h1 class="heading-serif mb-1 text-3xl font-semibold text-white">Deliveries</h1>
+                <p class="text-[var(--color-sage-light)]">Track incoming delivery orders and keep assignments moving.</p>
             </div>
-            
+            <a href="{{ route('admin.delivery-windows.index') }}" class="btn btn-secondary justify-center border-white/20 bg-white/10 text-white hover:bg-white/20">Manage delivery windows</a>
         </div>
     </div>
-    <form method="GET" action="{{ route('admin.deliveries.index') }}" class="flex flex-col sm:flex-row sm:items-end gap-3 mb-2">
-        <div>
-            <label class="block text-xs font-semibold uppercase tracking-wide text-white/70 mb-1" for="delivery_window_id">Delivery Window</label>
-            <select id="delivery_window_id" name="delivery_window_id" class="form-select min-w-64">
-                <option value="">All delivery windows</option>
-                @foreach($deliveryWindows as $deliveryWindow)
-                    <option value="{{ $deliveryWindow->id }}" @selected((string) request('delivery_window_id') === (string) $deliveryWindow->id)>
-                        {{ $windowLabel($deliveryWindow) }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
 
-        <button type="submit" class="btn btn-primary btn-sage justify-center">
-            Filter
-        </button>
-
-        @if(request()->filled('delivery_window_id'))
-            <a href="{{ route('admin.deliveries.index') }}" class="btn btn-secondary justify-center">
-                Clear
-            </a>
-        @endif
-    </form>
+    <div class="search-filter-bar animate-in animate-delay-1">
+        <form method="GET" action="{{ route('admin.deliveries.index') }}" class="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div class="flex-1">
+                <label class="form-label" for="delivery_window_id">Delivery window</label>
+                <select id="delivery_window_id" name="delivery_window_id" class="form-select">
+                    <option value="">All delivery windows</option>
+                    @foreach($deliveryWindows as $deliveryWindow)
+                        <option value="{{ $deliveryWindow->id }}" @selected((string) request('delivery_window_id') === (string) $deliveryWindow->id)>{{ $deliveryWindow->displayLabel() }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="flex gap-2">
+                @if(request()->filled('delivery_window_id'))
+                    <a href="{{ route('admin.deliveries.index') }}" class="btn btn-secondary flex-1 justify-center sm:flex-none">Clear</a>
+                @endif
+                <button type="submit" class="btn btn-primary btn-forest flex-1 justify-center sm:flex-none">Apply filter</button>
+            </div>
+        </form>
+    </div>
 
     <div class="users-table-container animate-in animate-delay-1">
-        <table class="users-table">
+        <div class="overflow-x-auto">
+        <table class="users-table min-w-[980px]">
             <thead>
                 <tr>
-                    <th>Delivery</th>
-                    <th>Order</th>
-                    <th>Customer</th>
-                    <th>Window</th>
+                    <th>Delivery window</th>
                     <th>Driver</th>
-                    <th>Status</th>
-                    <th>Address</th>
-                    <th>Actions</th>
+                    <th>Customer</th>
+                    <th>Order number</th>
+                    <th>Order category</th>
+                    <th>Payment status</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($deliveries as $delivery)
-                    <tr>
+                    @php
+                        $order = $delivery->order;
+                        $paymentStatus = $order?->paymentStatusLabel() ?? 'Unpaid';
+                        $paymentColors = match($paymentStatus) {
+                            'Paid' => ['bg' => 'rgba(76, 175, 80, 0.14)', 'text' => '#28733b'],
+                            'Partially paid' => ['bg' => 'rgba(196, 112, 79, 0.14)', 'text' => 'var(--color-terracotta)'],
+                            'Pending' => ['bg' => 'rgba(255, 193, 7, 0.16)', 'text' => '#8a6800'],
+                            default => ['bg' => 'var(--color-cream-dark)', 'text' => 'var(--color-ink-light)'],
+                        };
+                    @endphp
+                    <tr
+                        class="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-sage)]"
+                        role="link"
+                        tabindex="0"
+                        aria-label="Open delivery for order {{ $order?->number ?? $order?->id }}"
+                        onclick="window.location.href='{{ route('admin.deliveries.edit', $delivery) }}'"
+                        onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href='{{ route('admin.deliveries.edit', $delivery) }}'; }"
+                    >
                         <td>
-                            <div class="user-name">#{{ $delivery->id }}</div>
-                            <span class="user-meta">{{ $delivery->delivery_date->format('M d, Y') }}</span>
+                            <div class="user-name">{{ $delivery->delivery_date->format('D, M j') }}</div>
+                            <span class="user-meta tabular-nums">{{ $delivery->window_start_at->format('g:i A') }} – {{ $delivery->window_end_at->format('g:i A') }}</span>
                         </td>
                         <td>
-                            <a href="{{ route('admin.orders.show', $delivery->order) }}" class="user-meta hover:underline">
-                                #{{ $delivery->order?->number ?? '—' }}
-                            </a>
+                            @if($delivery->assignedDriver)
+                                <div class="flex items-center gap-3">
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-sage-light)] text-xs font-semibold text-[var(--color-forest)]">{{ strtoupper(substr($delivery->assignedDriver->firstname, 0, 1).substr($delivery->assignedDriver->lastname, 0, 1)) }}</span>
+                                    <span class="user-name">{{ $delivery->assignedDriver->full_name }}</span>
+                                </div>
+                            @else
+                                <span class="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-terracotta)]"><span class="h-2 w-2 rounded-full bg-current"></span>Unassigned</span>
+                            @endif
                         </td>
                         <td>
-                            <span class="user-meta">{{ $delivery->order?->customer?->name ?: 'Guest / Walk-in' }}</span>
+                            <div class="user-name">{{ $order?->customer?->name ?: 'Guest / walk-in' }}</div>
+                            @if($order?->customer?->phone)<span class="user-meta">{{ $order->customer->phone }}</span>@endif
                         </td>
                         <td>
-                            <div class="user-name">{{ $delivery->window_start_at->format('g:i A') }} - {{ $delivery->window_end_at->format('g:i A') }}</div>
-                            <span class="user-meta">{{ $delivery->deliveryWindow ? $windowLabel($delivery->deliveryWindow) : 'Window removed' }}</span>
+                            <div class="user-name">#{{ $order?->number ?? $order?->id ?? '—' }}</div>
+                            <span class="user-meta">Placed {{ ($order?->placed_at ?? $order?->created_at)?->format('M j, g:i A') }}</span>
                         </td>
+                        <td><span class="role-badge user">{{ $order?->categoryLabel() ?? 'Delivery' }}</span></td>
                         <td>
-                            <span class="user-meta">{{ $delivery->assignedDriver?->full_name ?? 'Unassigned' }}</span>
-                        </td>
-                        <td>
-                            <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full" style="background: rgba(124, 154, 138, 0.16); color: var(--color-forest);">
-                                {{ str_replace('_', ' ', ucfirst($delivery->status)) }}
-                            </span>
-                        </td>
-                        <td>
-                            <span class="user-meta">{{ \Illuminate\Support\Str::limit($delivery->address, 42) }}</span>
-                        </td>
-                        <td>
-                            <div class="flex justify-end gap-1">
-                                <a
-                                    href="{{ route('admin.deliveries.edit', $delivery) }}"
-                                    class="action-btn edit"
-                                    title="Edit Delivery"
-                                >
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5"></path>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                    </svg>
-                                </a>
-                                <form method="POST" action="{{ route('admin.deliveries.destroy', $delivery) }}" class="inline" onsubmit="return confirm('Trash this delivery? The order will remain, but it will no longer be marked as delivery.')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="action-btn delete" title="Trash Delivery">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                                        </svg>
-                                    </button>
-                                </form>
-                            </div>
+                            <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold" style="background: {{ $paymentColors['bg'] }}; color: {{ $paymentColors['text'] }};">{{ $paymentStatus }}</span>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8">
+                        <td colspan="6">
                             <div class="empty-state">
-                                <div class="empty-state-icon">
-                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zm10 0a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4v11h9zm0 0h2m-2 0h-2m4 0h4V9h-4v7z"></path>
-                                    </svg>
-                                </div>
+                                <div class="empty-state-icon"><svg class="h-8 w-8" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zm10 0a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4v11h9zm0 0h2m-2 0h-2m4 0h4V9h-4v7z"></path></svg></div>
                                 <h3 class="empty-state-title">No deliveries found</h3>
-                                <p class="empty-state-text">Deliveries will appear here after delivery orders are placed.</p>
+                                <p class="empty-state-text">{{ request()->filled('delivery_window_id') ? 'Try another delivery window or clear the filter.' : 'Delivery orders will appear here as soon as they are placed.' }}</p>
                             </div>
                         </td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
+        </div>
     </div>
 
     @if($deliveries->hasPages())
-        <div class="pagination-wrapper animate-in animate-delay-2">
-            {{ $deliveries->links('admin.partials.pagination') }}
-        </div>
+        <div class="pagination-wrapper animate-in animate-delay-2">{{ $deliveries->links('admin.partials.pagination') }}</div>
     @endif
 </div>
 @endsection

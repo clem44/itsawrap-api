@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Status;
-use App\Services\Push\CustomerPushNotifier;
+use App\Services\Orders\OrderStatusUpdater;
 use App\Services\Rewards\RewardService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,30 +47,13 @@ class OrderController extends Controller
         return view('admin.orders.show', compact('order', 'statuses'));
     }
 
-    public function update(Request $request, Order $order, RewardService $rewards, CustomerPushNotifier $customerPushNotifier): RedirectResponse
+    public function update(Request $request, Order $order, OrderStatusUpdater $orderStatusUpdater): RedirectResponse
     {
         $validated = $request->validate([
             'status_id' => 'required|exists:statuses,id',
         ]);
 
-        $oldStatusName = $order->status?->name;
-        $oldStatusId = $order->status_id;
-
-        $order->update([
-            'status_id' => $validated['status_id'],
-        ]);
-
-        $order->refresh()->load('status');
-
-        $rewards->recordEligibleOrderRewards($order);
-
-        if ($oldStatusName !== 'cancelled' && $order->status?->name === 'cancelled') {
-            $rewards->reverseOrder($order, 'order_cancelled', $request->user());
-        }
-
-        if ((int) $oldStatusId !== (int) $order->status_id) {
-            $customerPushNotifier->orderStatusUpdated($order);
-        }
+        $orderStatusUpdater->update($order, (int) $validated['status_id'], $request->user());
 
         return redirect()->route('admin.orders.show', $order)
             ->with('success', 'Order status updated successfully.');

@@ -3,15 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateDeliveryRequest;
 use App\Models\Delivery;
 use App\Models\DeliveryWindow;
+use App\Models\Order;
 use App\Models\Role;
+use App\Models\Status;
 use App\Models\User;
+use App\Services\Orders\OrderStatusUpdater;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -24,12 +27,17 @@ class DeliveryController extends Controller
         ]);
 
         $deliveries = Delivery::query()
-            ->with(['order.customer', 'deliveryWindow', 'assignedDriver'])
+            ->with(['order.customer', 'order.payments', 'order.status', 'deliveryWindow', 'assignedDriver'])
             ->when($validated['delivery_window_id'] ?? null, function ($query, int $deliveryWindowId): void {
                 $query->where('delivery_window_id', $deliveryWindowId);
             })
-            ->orderByDesc('delivery_date')
-            ->orderByDesc('window_start_at')
+            ->orderByDesc(
+                Order::query()
+                    ->selectRaw('COALESCE(placed_at, created_at)')
+                    ->whereColumn('orders.id', 'deliveries.order_id')
+                    ->limit(1)
+            )
+            ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
 
@@ -45,7 +53,14 @@ class DeliveryController extends Controller
 
     public function edit(Delivery $delivery): View
     {
-        $delivery->load(['order.customer', 'deliveryWindow', 'assignedDriver']);
+        $delivery->load([
+            'order.customer',
+            'order.status',
+            'order.payments',
+            'order.orderItems.item',
+            'deliveryWindow',
+            'assignedDriver',
+        ]);
 
         $deliveryWindows = DeliveryWindow::query()
             ->orderByRaw("CASE WHEN schedule_type = 'specific_date' THEN 0 ELSE 1 END")
@@ -60,30 +75,19 @@ class DeliveryController extends Controller
             ->orderBy('lastname')
             ->get();
 
-        return view('admin.deliveries.edit', compact('delivery', 'deliveryWindows', 'drivers'));
+        $statuses = Status::query()->orderBy('id')->get();
+
+        return view('admin.deliveries.edit', compact('delivery', 'deliveryWindows', 'drivers', 'statuses'));
     }
 
-    public function update(Request $request, Delivery $delivery): RedirectResponse
+    public function update(UpdateDeliveryRequest $request, Delivery $delivery, OrderStatusUpdater $orderStatusUpdater): RedirectResponse
     {
-        $validated = $request->validate([
-            'delivery_window_id' => ['required', 'integer', 'exists:delivery_windows,id'],
-            'delivery_date' => ['required', 'date'],
-            'assigned_driver_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('users', 'id')->where(fn ($query) => $query->where('role_id', Role::DRIVER_ID)),
-            ],
-            'address' => ['required', 'string', 'max:1000'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'delivery_instructions' => ['nullable', 'string', 'max:1000'],
-            'status' => ['required', Rule::in(['pending', 'assigned', 'out_for_delivery', 'delivered', 'cancelled'])],
-        ]);
+        $validated = $request->validated();
 
         $deliveryWindow = DeliveryWindow::query()->findOrFail($validated['delivery_window_id']);
         $deliveryDate = $this->validatedDeliveryDate($deliveryWindow, $validated['delivery_date']);
 
-        DB::transaction(function () use ($delivery, $deliveryWindow, $deliveryDate, $validated): void {
+        DB::transaction(function () use ($delivery, $deliveryWindow, $deliveryDate, $validated, $orderStatusUpdater, $request): void {
             $delivery->update([
                 'delivery_window_id' => $deliveryWindow->id,
                 'assigned_driver_id' => $validated['assigned_driver_id'] ?? null,
@@ -97,7 +101,10 @@ class DeliveryController extends Controller
                 'status' => $validated['status'],
             ]);
 
-            $delivery->order?->update(['is_delivery' => true]);
+            if ($delivery->order) {
+                $delivery->order->update(['is_delivery' => true]);
+                $orderStatusUpdater->update($delivery->order, (int) $validated['order_status_id'], $request->user());
+            }
         });
 
         return redirect()->route('admin.deliveries.edit', $delivery)

@@ -651,9 +651,55 @@ class DeliveryFeatureTest extends TestCase
             ->get(route('admin.deliveries.index', ['delivery_window_id' => $secondWindow->id]))
             ->assertOk()
             ->assertSee('Deliveries')
-            ->assertSee('Filtered Address')
             ->assertSee(route('admin.deliveries.edit', $secondDelivery), false)
-            ->assertDontSee('#'.$firstDelivery->id);
+            ->assertDontSee(route('admin.deliveries.edit', $firstDelivery), false);
+    }
+
+    public function test_admin_deliveries_index_shows_requested_columns_and_newest_orders_first(): void
+    {
+        $admin = $this->makeUser(Role::ADMIN_ID, 'deliveries-order-admin');
+        $window = DeliveryWindow::query()->create([
+            'schedule_type' => DeliveryWindow::TYPE_WEEKLY,
+            'day_of_week' => null,
+            'start_time' => '10:00',
+            'end_time' => '11:30',
+            'capacity' => 8,
+            'is_active' => true,
+        ]);
+        $older = $this->createExistingDelivery($window);
+        $older->order->update([
+            'number' => 'OLDER-ORDER',
+            'placed_at' => now()->subDay(),
+            'created_at' => now(),
+        ]);
+        $newer = $this->createExistingDelivery($window);
+        $newer->order->update([
+            'number' => 'NEWER-ORDER',
+            'source' => 'guest-web',
+            'placed_at' => now(),
+            'created_at' => now()->subDays(2),
+        ]);
+        $newer->order->payments()->create([
+            'amount' => $newer->order->total,
+            'method' => 'card',
+            'status' => 'completed',
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.deliveries.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['NEWER-ORDER', 'OLDER-ORDER'])
+            ->assertSee('Delivery window')
+            ->assertSee('Driver')
+            ->assertSee('Customer')
+            ->assertSee('Order number')
+            ->assertSee('Order category')
+            ->assertSee('Payment status')
+            ->assertSee('Online delivery')
+            ->assertSee('Paid')
+            ->assertSee(route('admin.deliveries.edit', $newer), false);
+
+        $response->assertDontSee('Existing Address');
     }
 
     public function test_admin_can_edit_delivery_window_driver_and_details(): void
@@ -677,12 +723,14 @@ class DeliveryFeatureTest extends TestCase
             'is_active' => true,
         ]);
         $delivery = $this->createExistingDelivery($oldWindow);
+        $completed = Status::query()->create(['name' => 'completed']);
 
         $this->actingAs($admin)
             ->get(route('admin.deliveries.edit', $delivery))
             ->assertOk()
             ->assertSee('Delivery Details')
-            ->assertSee('Trash Delivery')
+            ->assertSee('Trash delivery')
+            ->assertSee('Order status')
             ->assertSee($driver->full_name);
 
         $this->actingAs($admin)
@@ -695,6 +743,7 @@ class DeliveryFeatureTest extends TestCase
                 'longitude' => -63.0686000,
                 'delivery_instructions' => 'Meet at the gate',
                 'status' => 'assigned',
+                'order_status_id' => $completed->id,
             ])
             ->assertRedirect(route('admin.deliveries.edit', $delivery));
 
@@ -706,6 +755,7 @@ class DeliveryFeatureTest extends TestCase
         $this->assertSame('19:30', $delivery->window_end_at->format('H:i'));
         $this->assertSame('456 Updated Road', $delivery->address);
         $this->assertSame('assigned', $delivery->status);
+        $this->assertSame($completed->id, $delivery->order->fresh()->status_id);
     }
 
     public function test_admin_delivery_update_requires_driver_role(): void
@@ -732,6 +782,7 @@ class DeliveryFeatureTest extends TestCase
                 'latitude' => 18.2,
                 'longitude' => -63.0,
                 'status' => 'pending',
+                'order_status_id' => $delivery->order->status_id,
             ])
             ->assertRedirect(route('admin.deliveries.edit', $delivery))
             ->assertSessionHasErrors('assigned_driver_id');

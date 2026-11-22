@@ -108,4 +108,34 @@ class Order extends Model
     {
         return $this->hasMany(Tip::class);
     }
+
+    public function paymentStatusLabel(): string
+    {
+        $completedPayments = $this->payments
+            ->whereIn('status', ['paid', 'completed']);
+        $paidAmount = (float) $completedPayments->sum('amount');
+
+        if ($paidAmount >= (float) $this->total && (float) $this->total > 0) {
+            return 'Paid';
+        }
+
+        if ($paidAmount > 0) {
+            return 'Partially paid';
+        }
+
+        if ($this->payments->contains('status', 'pending')) {
+            return 'Pending';
+        }
+
+        return 'Unpaid';
+    }
+
+    public function categoryLabel(): string
+    {
+        if ($this->is_delivery) {
+            return $this->source === 'guest-web' ? 'Online delivery' : 'POS delivery';
+        }
+
+        return $this->source === 'guest-web' ? 'Online pickup' : 'POS pickup';
+    }
 }

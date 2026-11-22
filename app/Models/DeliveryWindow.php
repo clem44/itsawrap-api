@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -67,5 +68,18 @@ class DeliveryWindow extends Model
         }
 
         return self::WEEKDAYS[$this->day_of_week] ?? 'Unknown';
+    }
+
+    public function displayLabel(): string
+    {
+        $time = Carbon::parse($this->start_time)->format('g:i A')
+            .' – '
+            .Carbon::parse($this->end_time)->format('g:i A');
+
+        if ($this->schedule_type === self::TYPE_SPECIFIC_DATE) {
+            return $this->delivery_date?->format('M d, Y').' · '.$time;
+        }
+
+        return $this->recurringDayLabel().' · '.$time;
     }
 }
