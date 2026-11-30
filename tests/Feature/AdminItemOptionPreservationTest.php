@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\ItemOption;
 use App\Models\ItemOptionValue;
 use App\Models\Option;
+use App\Models\OptionDependency;
 use App\Models\OptionValue;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -143,6 +144,57 @@ class AdminItemOptionPreservationTest extends TestCase
             'item_option_id' => $item->itemOptions()->where('option_id', $protein->id)->value('id'),
             'option_value_id' => $beef->id,
             'price' => 0,
+        ]);
+    }
+
+    public function test_admin_can_remove_one_option_value_from_an_item(): void
+    {
+        [$admin, $item, $protein, $chicken] = $this->scenario();
+        $itemOption = $item->itemOptions()->firstOrFail();
+        $itemOptionValue = $itemOption->itemOptionValues()->firstOrFail();
+
+        $temperature = Option::query()->create(['name' => 'Temperature']);
+        $dependentItemOption = $item->itemOptions()->create([
+            'option_id' => $temperature->id,
+            'sort_order' => 2,
+            'required' => false,
+            'type' => 'dependent',
+        ]);
+        $dependency = OptionDependency::query()->create([
+            'parent_option_value_id' => $itemOptionValue->id,
+            'child_option_id' => $dependentItemOption->id,
+        ]);
+        $itemOptionValue->update(['option_dependency_id' => $dependency->id]);
+
+        $this->actingAs($admin)
+            ->deleteJson(route('admin.items.item-option-values.destroy', [$item, $itemOption, $chicken]))
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->assertDatabaseMissing('item_option_values', ['id' => $itemOptionValue->id]);
+        $this->assertDatabaseMissing('option_dependencies', ['id' => $dependency->id]);
+        $this->assertDatabaseMissing('item_options', ['id' => $dependentItemOption->id]);
+        $this->assertDatabaseHas('option_values', ['id' => $chicken->id]);
+    }
+
+    public function test_admin_cannot_remove_an_option_value_through_another_items_group(): void
+    {
+        [$admin, $item, $protein, $chicken] = $this->scenario();
+        $otherItem = Item::query()->create([
+            'name' => 'Other Wrap',
+            'category_id' => $item->category_id,
+            'cost' => 0,
+            'active' => true,
+        ]);
+        $itemOption = $item->itemOptions()->firstOrFail();
+
+        $this->actingAs($admin)
+            ->deleteJson(route('admin.items.item-option-values.destroy', [$otherItem, $itemOption, $chicken]))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('item_option_values', [
+            'item_option_id' => $itemOption->id,
+            'option_value_id' => $chicken->id,
         ]);
     }
 

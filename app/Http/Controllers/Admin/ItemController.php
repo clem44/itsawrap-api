@@ -14,6 +14,7 @@ use App\Support\Media\MediaLibraryPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
@@ -474,6 +475,36 @@ class ItemController extends Controller
         }
 
         $itemOption->delete();
+
+        return response()->json(['success' => true]);
+    }
+
+    public function destroyItemOptionValue(
+        Item $item,
+        ItemOption $itemOption,
+        OptionValue $optionValue
+    ): JsonResponse {
+        if ($itemOption->item_id !== $item->id || $itemOption->option_id !== $optionValue->option_id) {
+            abort(404);
+        }
+
+        $itemOptionValue = $itemOption->itemOptionValues()
+            ->where('option_value_id', $optionValue->id)
+            ->firstOrFail();
+
+        DB::transaction(function () use ($item, $itemOptionValue): void {
+            $dependentItemOptionIds = $itemOptionValue->parentDependencies()
+                ->pluck('child_option_id');
+
+            $itemOptionValue->delete();
+
+            ItemOption::query()
+                ->where('item_id', $item->id)
+                ->whereIn('id', $dependentItemOptionIds)
+                ->where('type', 'dependent')
+                ->whereDoesntHave('childDependencies')
+                ->delete();
+        });
 
         return response()->json(['success' => true]);
     }

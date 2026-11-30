@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\CustomerOrderController;
 use App\Http\Controllers\Api\CustomerProfileController;
 use App\Http\Controllers\Api\CustomerRewardController;
 use App\Http\Controllers\Api\DeliveryWindowTodayController;
+use App\Http\Controllers\Api\DriverDeliveryController;
 use App\Http\Controllers\Api\GuestCustomerController;
 use App\Http\Controllers\Api\GuestMenuController;
 use App\Http\Controllers\Api\GuestOrderController;
@@ -66,6 +67,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store']);
     Route::delete('/push-subscriptions/{pushSubscription}', [PushSubscriptionController::class, 'destroy']);
+    Route::middleware('staff-or-driver')->get('/statuses', [StatusController::class, 'index']);
 });
 
 // Customer self-service routes — identity resolved from the token, never from a route parameter
@@ -87,6 +89,16 @@ Route::middleware(['auth:sanctum', 'customer'])->prefix('me')->group(function ()
     Route::post('/orders', [CustomerOrderController::class, 'store']);
     Route::get('/orders', [CustomerOrderController::class, 'index']);
     Route::get('/orders/{number}', [CustomerOrderController::class, 'show']);
+});
+
+// Driver-only delivery routes
+Route::middleware(['auth:sanctum', 'driver'])->prefix('driver')->group(function () {
+    Route::get('/delivery-windows', [DriverDeliveryController::class, 'windows']);
+    Route::post('/delivery-windows/{deliveryWindow}/claim', [DriverDeliveryController::class, 'claim']);
+    Route::get('/deliveries', [DriverDeliveryController::class, 'index']);
+    Route::get('/deliveries/{delivery}', [DriverDeliveryController::class, 'show']);
+    Route::patch('/deliveries/{delivery}/status', [DriverDeliveryController::class, 'updateStatus']);
+    Route::post('/deliveries/{delivery}/payments', [DriverDeliveryController::class, 'storePayment']);
 });
 
 // Staff-only (POS / admin) routes
@@ -125,7 +137,7 @@ Route::middleware(['auth:sanctum', 'staff'])->group(function () {
     Route::get('/settings/{key}', [SettingController::class, 'show']);
     Route::put('/settings/{key}', [SettingController::class, 'update']);
     Route::post('/settings/bulk', [SettingController::class, 'bulkUpdate']);
-    Route::apiResource('statuses', StatusController::class);
+    Route::apiResource('statuses', StatusController::class)->except(['index']);
     Route::post('/branches/{branch}/items', [BranchController::class, 'syncItems']);
     Route::apiResource('branches', BranchController::class);
 });

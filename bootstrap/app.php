@@ -22,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'staff' => \App\Http\Middleware\EnsureUserIsStaff::class,
             'customer' => \App\Http\Middleware\EnsureUserIsCustomer::class,
+            'driver' => \App\Http\Middleware\EnsureUserIsDriver::class,
+            'staff-or-driver' => \App\Http\Middleware\EnsureUserIsStaffOrDriver::class,
         ]);
 
         $middleware->redirectGuestsTo('/admin/login');

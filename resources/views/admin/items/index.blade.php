@@ -61,9 +61,11 @@
                 'search' => request('search'),
             ], fn ($value) => filled($value)))),
             itemOptionRoute: '{{ url('/admin/items/__ITEM__/item-options/__ITEM_OPTION__') }}',
+            itemOptionValueRoute: '{{ url('/admin/items/__ITEM__/item-options/__ITEM_OPTION__/option-values/__OPTION_VALUE__') }}',
             itemOptionOrderRoute: '{{ url('/admin/items/__ITEM__/item-options/order') }}',
             itemsData: @js($itemsData),
             draggedItemOptionId: null,
+            deletingOptionValues: {},
 
             openCreate() {
                 this.createOpen = true;
@@ -136,6 +138,7 @@
                 const firstPrimaryOption = normalizedOptions.find(option => option.type !== 'dependent');
                 this.selectedOptionInModal = firstPrimaryOption ? firstPrimaryOption.id : null;
                 this.optionValuesError = '';
+                this.deletingOptionValues = {};
                 this.expandedOptions = {};
                 // Initialize expandedValues for all values
                 this.expandedValues = {};
@@ -479,6 +482,53 @@
                     if (value) {
                         value.price = parseFloat(newPrice);
                     }
+                }
+            },
+
+            async deleteOptionValue(optionValue) {
+                if (!confirm(`Remove ${optionValue.name} from this item? Any dependent options configured for it will also be removed.`)) {
+                    return;
+                }
+
+                this.deletingOptionValues = {
+                    ...this.deletingOptionValues,
+                    [optionValue.id]: true
+                };
+                this.optionValuesError = '';
+
+                const option = this.editOptionsItem.options.find(opt => opt.id === this.selectedOptionInModal);
+
+                try {
+                    const response = await fetch(
+                        this.itemOptionValueRoute
+                            .replace('__ITEM__', this.editOptionsItem.id)
+                            .replace('__ITEM_OPTION__', option.itemOptionId)
+                            .replace('__OPTION_VALUE__', optionValue.id),
+                        {
+                            method: 'DELETE',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                            }
+                        }
+                    );
+
+                    if (!response.ok) {
+                        const result = await response.json().catch(() => ({}));
+                        this.optionValuesError = result.message || 'The option value could not be removed. Please try again.';
+
+                        return;
+                    }
+
+                    option.optionValues = option.optionValues.filter(value => value.id !== optionValue.id);
+                    delete this.expandedValues[optionValue.id];
+                } catch (error) {
+                    console.error('Error deleting item option value:', error);
+                    this.optionValuesError = 'The option value could not be removed. Please try again.';
+                } finally {
+                    const deletingOptionValues = { ...this.deletingOptionValues };
+                    delete deletingOptionValues[optionValue.id];
+                    this.deletingOptionValues = deletingOptionValues;
                 }
             },
 
@@ -1162,23 +1212,27 @@
                                     <template v-for="value in getSelectedOptionValues()" :key="value.id">
                                         <div class="border border-gray-200 rounded-lg overflow-hidden">
                                             <!-- Collapsed Header -->
-                                            <button
-                                                type="button"
-                                                @click.stop="toggleValuePanel(value.id)"
-                                                class="w-full flex items-center gap-2 px-3 py-2.5 hover:bg-gray-50 transition-colors"
-                                            >
-                                                <svg class="w-4 h-4 text-gray-600 transition-transform" :class="{ 'rotate-90': isValueExpanded(value.id) }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                                                </svg>
-                                                <div class="flex-1 text-left">
-                                                    <p class="text-sm font-medium text-gray-900" v-text="value.name"></p>
-                                                    <!-- Priced on the option but not attached to this item, so
-                                                         customers are not offered it. Saving attaches it. -->
-                                                    <p v-if="!value.attached" class="text-xs text-amber-600 mt-0.5">
-                                                        Not offered on this item — save to add it
-                                                    </p>
-                                                </div>
+                                            <div class="flex w-full items-center gap-2 px-3 py-2.5 transition-colors hover:bg-gray-50">
+                                                <button
+                                                    type="button"
+                                                    @click.stop="toggleValuePanel(value.id)"
+                                                    class="flex min-w-0 flex-1 items-center gap-2 rounded text-left focus:outline-none focus:ring-2 focus:ring-[var(--color-sage)] focus:ring-offset-1"
+                                                    :aria-expanded="isValueExpanded(value.id)"
+                                                >
+                                                    <svg aria-hidden="true" class="h-4 w-4 shrink-0 text-gray-600 transition-transform" :class="{ 'rotate-90': isValueExpanded(value.id) }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                                    </svg>
+                                                    <div class="min-w-0 flex-1">
+                                                        <p class="truncate text-sm font-medium text-gray-900" v-text="value.name"></p>
+                                                        <!-- Priced on the option but not attached to this item, so
+                                                             customers are not offered it. Saving attaches it. -->
+                                                        <p v-if="!value.attached" class="mt-0.5 text-xs text-amber-600">
+                                                            Not offered on this item — save to add it
+                                                        </p>
+                                                    </div>
+                                                </button>
                                                 <div class="flex items-center gap-2">
+                                                   
                                                     <span class="text-xs text-gray-500">Price:</span>
                                                     <input
                                                         type="number"
@@ -1190,8 +1244,21 @@
                                                         class="w-20 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:border-[var(--color-sage)] focus:outline-none focus:ring-1 focus:ring-[var(--color-sage)]"
                                                         placeholder="0.00"
                                                     >
+                                                     <button
+                                                        v-if="value.attached"
+                                                        type="button"
+                                                        @click.stop="deleteOptionValue(value)"
+                                                        :disabled="deletingOptionValues[value.id]"
+                                                        class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1 disabled:cursor-wait disabled:opacity-50"
+                                                        :aria-label="`Remove ${value.name} from this item`"
+                                                        :title="`Remove ${value.name} from this item`"
+                                                    >
+                                                        <svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12m-10 0 1 12h6l1-12m-6 0V4h4v3"></path>
+                                                        </svg>
+                                                    </button>
                                                 </div>
-                                            </button>
+                                            </div>
 
                                             <!-- Expanded Content -->
                                             <div v-show="isValueExpanded(value.id)" class="border-t border-gray-200 px-3 py-3 bg-gray-50 space-y-3">

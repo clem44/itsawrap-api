@@ -141,6 +141,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::patch('/items/{item}/item-options/{itemOption}', [ItemController::class, 'updateItemOptionQty'])->name('items.item-options.update-qty');
 
+        Route::delete('/items/{item}/item-options/{itemOption}/option-values/{optionValue}', [ItemController::class, 'destroyItemOptionValue'])->name('items.item-option-values.destroy');
+
         Route::delete('/items/{item}/item-options/{itemOption}', [ItemController::class, 'destroyItemOption'])->name('items.item-options.destroy');
 
         // API Documentation

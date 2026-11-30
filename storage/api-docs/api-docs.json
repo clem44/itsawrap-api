@@ -2146,6 +2146,299 @@
                 ]
             }
         },
+        "/driver/delivery-windows": {
+            "get": {
+                "tags": [
+                    "Driver"
+                ],
+                "summary": "List driver delivery runs",
+                "operationId": "ae7988d19f2ef7f6e4683e92ebf65211",
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "Delivery date (defaults to today)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Windows with available or assigned customer deliveries"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Driver access required"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/driver/deliveries": {
+            "get": {
+                "tags": [
+                    "Driver"
+                ],
+                "summary": "List available or assigned customer deliveries",
+                "operationId": "a14c986931b9a8b568661cba1141ccec",
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "Delivery date (defaults to today)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "scope",
+                        "in": "query",
+                        "description": "available or mine",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "available",
+                                "mine"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Delivery details"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Driver access required"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/driver/deliveries/{delivery}": {
+            "get": {
+                "tags": [
+                    "Driver"
+                ],
+                "summary": "Show an available or assigned delivery",
+                "operationId": "0b249df51c8fdf4fbc064dbe05fd2a88",
+                "parameters": [
+                    {
+                        "name": "delivery",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Delivery details"
+                    },
+                    "404": {
+                        "description": "Delivery not accessible"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/driver/delivery-windows/{deliveryWindow}/claim": {
+            "post": {
+                "tags": [
+                    "Driver"
+                ],
+                "summary": "Claim unassigned customer deliveries in a dated run",
+                "operationId": "ee2edada9d76ce7ac96efb33d4d57f06",
+                "parameters": [
+                    {
+                        "name": "deliveryWindow",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "delivery_date"
+                                ],
+                                "properties": {
+                                    "delivery_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Claimed deliveries"
+                    },
+                    "409": {
+                        "description": "No unassigned deliveries remain"
+                    },
+                    "422": {
+                        "description": "Invalid date"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/driver/deliveries/{delivery}/status": {
+            "patch": {
+                "tags": [
+                    "Driver"
+                ],
+                "summary": "Update the order status of an assigned delivery",
+                "operationId": "beb5ba5e7966da0a4ce4168d55a2d0b2",
+                "parameters": [
+                    {
+                        "name": "delivery",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "status_id"
+                                ],
+                                "properties": {
+                                    "status_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated delivery"
+                    },
+                    "404": {
+                        "description": "Delivery not assigned to driver"
+                    },
+                    "422": {
+                        "description": "Invalid status"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/driver/deliveries/{delivery}/payments": {
+            "post": {
+                "tags": [
+                    "Driver"
+                ],
+                "summary": "Record a payment received for an assigned delivery",
+                "operationId": "24e2b2d371f21f5e10c6ddd2a9f250e0",
+                "parameters": [
+                    {
+                        "name": "delivery",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "amount",
+                                    "method"
+                                ],
+                                "properties": {
+                                    "amount": {
+                                        "type": "number"
+                                    },
+                                    "method": {
+                                        "type": "string",
+                                        "enum": [
+                                            "cash",
+                                            "card",
+                                            "mobile",
+                                            "other"
+                                        ]
+                                    },
+                                    "card_last_four": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Completed payment"
+                    },
+                    "404": {
+                        "description": "Delivery not assigned to driver"
+                    },
+                    "422": {
+                        "description": "Invalid payment or amount exceeds balance"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/guest/menu": {
             "get": {
                 "tags": [
@@ -2599,6 +2892,7 @@
                                 "close_time",
                                 "business_phone",
                                 "business_address",
+                                "business_name",
                                 "currency",
                                 "selected_branch_id"
                             ]
@@ -9063,6 +9357,11 @@
                                 "item_id": {
                                     "type": "integer"
                                 },
+                                "order_meal_deal_id": {
+                                    "description": "Set when this line is a Meal Deal's own underlying item — the matching entry's id in the sibling meal_deals array. Null for an a-la-carte line.",
+                                    "type": "integer",
+                                    "nullable": true
+                                },
                                 "item": {
                                     "properties": {
                                         "id": {
@@ -10283,6 +10582,10 @@
         {
             "name": "Delivery",
             "description": "Delivery"
+        },
+        {
+            "name": "Driver",
+            "description": "Driver"
         },
         {
             "name": "Guest",
