@@ -98,7 +98,7 @@
                     <th>Window</th>
                     <th>Schedule</th>
                     <th>Capacity</th>
-                    <th>Drivers</th>
+                    <th>Delivery team</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -155,7 +155,7 @@
                         </td>
                         <td>
                             <span class="user-meta">
-                                {{ $deliveryWindow->drivers->pluck('full_name')->join(', ') ?: 'No drivers assigned' }}
+                                {{ $deliveryWindow->drivers->pluck('full_name')->join(', ') ?: 'No delivery staff assigned' }}
                             </span>
                         </td>
                         <td>
@@ -375,7 +375,7 @@
                                 </div>
 
                                 <div>
-                                    <label class="mb-2 block text-sm font-medium text-gray-900" for="delivery_driver_ids">Drivers</label>
+                                    <label class="mb-2 block text-sm font-medium text-gray-900" for="delivery_driver_ids">Delivery team</label>
                                     <select
                                         id="delivery_driver_ids"
                                         name="driver_ids[]"

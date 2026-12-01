@@ -42,7 +42,7 @@
             <thead>
                 <tr>
                     <th>Delivery window</th>
-                    <th>Driver</th>
+                    <th>Assigned to</th>
                     <th>Customer</th>
                     <th>Order number</th>
                     <th>Order category</th>

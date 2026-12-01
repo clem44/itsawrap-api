@@ -17,19 +17,31 @@ class DriverDeliveryApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_only_drivers_can_use_driver_routes(): void
+    public function test_staff_and_drivers_can_use_delivery_routes_but_customers_cannot(): void
     {
+        $window = $this->window();
         $this->getJson('/api/driver/deliveries')->assertUnauthorized();
+        $this->getJson('/api/delivery-windows/today')->assertUnauthorized();
 
         Sanctum::actingAs($this->user(Role::STAFF_ID, 'staff'));
-        $this->getJson('/api/driver/deliveries')->assertForbidden();
-        $this->getJson('/api/driver/delivery-windows')->assertForbidden();
+        $this->getJson('/api/driver/deliveries')->assertOk();
+        $this->getJson('/api/driver/delivery-windows')->assertOk();
+        $this->getJson('/api/delivery-windows/today')->assertOk()
+            ->assertJsonPath('delivery_windows.0.delivery_window_id', $window->id);
         $this->getJson('/api/statuses')->assertOk();
 
         Sanctum::actingAs($this->user(Role::DRIVER_ID, 'driver'));
+        $this->getJson('/api/driver/deliveries')->assertOk();
+        $this->getJson('/api/driver/delivery-windows')->assertOk();
+        $this->getJson('/api/delivery-windows/today')->assertOk()
+            ->assertJsonPath('delivery_windows.0.delivery_window_id', $window->id);
         $this->getJson('/api/orders')->assertForbidden();
         $this->postJson('/api/payments', ['order_id' => 1, 'amount' => 1])->assertForbidden();
         $this->getJson('/api/statuses')->assertOk();
+
+        Sanctum::actingAs($this->user(Role::CUSTOMER_ID, 'customer'));
+        $this->getJson('/api/driver/deliveries')->assertForbidden();
+        $this->getJson('/api/delivery-windows/today')->assertForbidden();
     }
 
     public function test_driver_sees_only_available_customer_delivery_orders_and_run_windows(): void
@@ -58,6 +70,43 @@ class DriverDeliveryApiTest extends TestCase
         $this->getJson('/api/driver/deliveries/'.$guest->id)->assertOk();
         $this->getJson('/api/driver/deliveries/'.$customer->id)->assertOk();
         $this->getJson('/api/driver/deliveries/'.$cancelled->id)->assertNotFound();
+    }
+
+    public function test_window_orders_relationship_and_endpoint_respect_role_and_date(): void
+    {
+        $staff = $this->user(Role::STAFF_ID, 'staff');
+        $driver = $this->user(Role::DRIVER_ID, 'driver');
+        $other = $this->user(Role::DRIVER_ID, 'other');
+        $window = $this->window();
+        $available = $this->delivery($window, 'guest-web');
+        $mine = $this->delivery($window, 'web-customer', $driver->id);
+        $this->delivery($window, 'guest-web', $other->id);
+        $this->delivery($window, 'pos');
+        $tomorrow = $this->delivery($window, 'guest-web');
+        $tomorrow->update(['delivery_date' => now()->addDay()->toDateString()]);
+
+        $this->assertSame(5, $window->orders()->count());
+        $this->assertTrue($window->orders()->whereKey($available->order_id)->exists());
+
+        Sanctum::actingAs($staff);
+        $this->getJson('/api/delivery-windows/'.$window->id.'/orders')
+            ->assertOk()->assertJsonCount(5, 'orders');
+        $this->getJson('/api/delivery-windows/'.$window->id.'/orders?date='.$this->date())
+            ->assertOk()->assertJsonCount(4, 'orders');
+
+        Sanctum::actingAs($driver);
+        $this->getJson('/api/delivery-windows/'.$window->id.'/orders?date='.$this->date())
+            ->assertOk()->assertJsonCount(2, 'orders')
+            ->assertJsonPath('orders.0.id', $available->order_id)
+            ->assertJsonPath('orders.1.id', $mine->order_id)
+            ->assertJsonPath('orders.0.delivery.delivery_window_id', $window->id);
+        $this->getJson('/api/delivery-windows/'.$window->id.'/orders')
+            ->assertOk()->assertJsonCount(3, 'orders');
+        $this->getJson('/api/delivery-windows/'.$window->id.'/orders?date=not-a-date')
+            ->assertUnprocessable()->assertJsonValidationErrors('date');
+
+        Sanctum::actingAs($this->user(Role::CUSTOMER_ID, 'customer'));
+        $this->getJson('/api/delivery-windows/'.$window->id.'/orders')->assertForbidden();
     }
 
     public function test_driver_claims_a_dated_run_and_cannot_claim_another_drivers_delivery(): void
@@ -102,6 +151,25 @@ class DriverDeliveryApiTest extends TestCase
         $this->postJson('/api/driver/deliveries/'.$delivery->id.'/payments', ['amount' => '1.00', 'method' => 'card'])
             ->assertUnprocessable()->assertJsonValidationErrors('card_last_four');
         $this->assertDatabaseCount('payments', 2);
+    }
+
+    public function test_staff_can_claim_a_run_update_its_order_and_take_payment(): void
+    {
+        $staff = $this->user(Role::STAFF_ID, 'staff');
+        $window = $this->window();
+        $delivery = $this->delivery($window, 'web-customer');
+        $completed = Status::query()->create(['name' => 'completed']);
+
+        Sanctum::actingAs($staff);
+        $this->getJson('/api/driver/deliveries?date='.$this->date())
+            ->assertOk()->assertJsonCount(1, 'deliveries');
+        $this->postJson('/api/driver/delivery-windows/'.$window->id.'/claim', ['delivery_date' => $this->date()])
+            ->assertOk()->assertJsonPath('claimed_count', 1);
+        $this->assertSame($staff->id, $delivery->fresh()->assigned_driver_id);
+        $this->patchJson('/api/driver/deliveries/'.$delivery->id.'/status', ['status_id' => $completed->id])
+            ->assertOk()->assertJsonPath('order.status.name', 'completed');
+        $this->postJson('/api/driver/deliveries/'.$delivery->id.'/payments', ['amount' => '13.00', 'method' => 'cash'])
+            ->assertCreated()->assertJsonPath('type', 'delivery');
     }
 
     private function user(int $roleId, string $username): User

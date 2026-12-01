@@ -68,6 +68,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store']);
     Route::delete('/push-subscriptions/{pushSubscription}', [PushSubscriptionController::class, 'destroy']);
     Route::middleware('staff-or-driver')->get('/statuses', [StatusController::class, 'index']);
+    Route::middleware('staff-or-driver')->get('/delivery-windows/today', DeliveryWindowTodayController::class);
+    Route::middleware('staff-or-driver')->get('/delivery-windows/{deliveryWindow}/orders', [DriverDeliveryController::class, 'windowOrders']);
 });
 
 // Customer self-service routes — identity resolved from the token, never from a route parameter
@@ -91,8 +93,8 @@ Route::middleware(['auth:sanctum', 'customer'])->prefix('me')->group(function ()
     Route::get('/orders/{number}', [CustomerOrderController::class, 'show']);
 });
 
-// Driver-only delivery routes
-Route::middleware(['auth:sanctum', 'driver'])->prefix('driver')->group(function () {
+// Delivery workflow routes for staff and drivers; retain the existing URL prefix for mobile clients.
+Route::middleware(['auth:sanctum', 'staff-or-driver'])->prefix('driver')->group(function () {
     Route::get('/delivery-windows', [DriverDeliveryController::class, 'windows']);
     Route::post('/delivery-windows/{deliveryWindow}/claim', [DriverDeliveryController::class, 'claim']);
     Route::get('/deliveries', [DriverDeliveryController::class, 'index']);

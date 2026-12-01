@@ -38,13 +38,13 @@
                     <div class="mb-6 flex items-start justify-between gap-4">
                         <div>
                             <h2 id="dispatch-heading" class="heading-serif text-xl font-semibold text-[var(--color-ink)]">Dispatch</h2>
-                            <p class="mt-1 text-sm text-[var(--color-ink-light)]">Assign the driver, window, and current delivery stage.</p>
+                            <p class="mt-1 text-sm text-[var(--color-ink-light)]">Assign a staff member or driver, window, and current delivery stage.</p>
                         </div>
                         <span class="role-badge user">{{ str_replace('_', ' ', ucfirst($delivery->status)) }}</span>
                     </div>
                     <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
                         <div class="form-group">
-                            <label class="form-label" for="assigned_driver_id">Driver</label>
+                            <label class="form-label" for="assigned_driver_id">Assigned to</label>
                             <select id="assigned_driver_id" name="assigned_driver_id" class="form-select @error('assigned_driver_id') error @enderror">
                                 <option value="">Unassigned</option>
                                 @foreach($drivers as $driver)

@@ -2146,12 +2146,87 @@
                 ]
             }
         },
+        "/delivery-windows/today": {
+            "get": {
+                "tags": [
+                    "Delivery"
+                ],
+                "summary": "List today's staff delivery windows",
+                "description": "Get today's active delivery windows for an authenticated staff or driver user.",
+                "operationId": "f92ba27bfd66f72bb6da9da567b9c472",
+                "responses": {
+                    "200": {
+                        "description": "Delivery windows for today"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Staff or driver access required"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/delivery-windows/{deliveryWindow}/orders": {
+            "get": {
+                "tags": [
+                    "Delivery"
+                ],
+                "summary": "List orders attached to a delivery window",
+                "description": "Staff see all orders in the window. Drivers see unassigned customer deliveries and deliveries assigned to themselves.",
+                "operationId": "e2e0ce00ea0c77b865b4129f5ac6a8b4",
+                "parameters": [
+                    {
+                        "name": "deliveryWindow",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "Filter by delivery date",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Orders attached to the delivery window"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Staff or driver access required"
+                    },
+                    "404": {
+                        "description": "Delivery window not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/driver/delivery-windows": {
             "get": {
                 "tags": [
-                    "Driver"
+                    "Delivery"
                 ],
-                "summary": "List driver delivery runs",
+                "summary": "List staff and driver delivery runs",
                 "operationId": "ae7988d19f2ef7f6e4683e92ebf65211",
                 "parameters": [
                     {
@@ -2173,7 +2248,7 @@
                         "description": "Unauthenticated"
                     },
                     "403": {
-                        "description": "Driver access required"
+                        "description": "Staff or driver access required"
                     }
                 },
                 "security": [
@@ -2186,7 +2261,7 @@
         "/driver/deliveries": {
             "get": {
                 "tags": [
-                    "Driver"
+                    "Delivery"
                 ],
                 "summary": "List available or assigned customer deliveries",
                 "operationId": "a14c986931b9a8b568661cba1141ccec",
@@ -2223,7 +2298,7 @@
                         "description": "Unauthenticated"
                     },
                     "403": {
-                        "description": "Driver access required"
+                        "description": "Staff or driver access required"
                     }
                 },
                 "security": [
@@ -2236,7 +2311,7 @@
         "/driver/deliveries/{delivery}": {
             "get": {
                 "tags": [
-                    "Driver"
+                    "Delivery"
                 ],
                 "summary": "Show an available or assigned delivery",
                 "operationId": "0b249df51c8fdf4fbc064dbe05fd2a88",
@@ -2268,7 +2343,7 @@
         "/driver/delivery-windows/{deliveryWindow}/claim": {
             "post": {
                 "tags": [
-                    "Driver"
+                    "Delivery"
                 ],
                 "summary": "Claim unassigned customer deliveries in a dated run",
                 "operationId": "ee2edada9d76ce7ac96efb33d4d57f06",
@@ -2322,7 +2397,7 @@
         "/driver/deliveries/{delivery}/status": {
             "patch": {
                 "tags": [
-                    "Driver"
+                    "Delivery"
                 ],
                 "summary": "Update the order status of an assigned delivery",
                 "operationId": "beb5ba5e7966da0a4ce4168d55a2d0b2",
@@ -2359,7 +2434,7 @@
                         "description": "Updated delivery"
                     },
                     "404": {
-                        "description": "Delivery not assigned to driver"
+                        "description": "Delivery not assigned to user"
                     },
                     "422": {
                         "description": "Invalid status"
@@ -2375,7 +2450,7 @@
         "/driver/deliveries/{delivery}/payments": {
             "post": {
                 "tags": [
-                    "Driver"
+                    "Delivery"
                 ],
                 "summary": "Record a payment received for an assigned delivery",
                 "operationId": "24e2b2d371f21f5e10c6ddd2a9f250e0",
@@ -2426,7 +2501,7 @@
                         "description": "Completed payment"
                     },
                     "404": {
-                        "description": "Delivery not assigned to driver"
+                        "description": "Delivery not assigned to user"
                     },
                     "422": {
                         "description": "Invalid payment or amount exceeds balance"
@@ -10582,10 +10657,6 @@
         {
             "name": "Delivery",
             "description": "Delivery"
-        },
-        {
-            "name": "Driver",
-            "description": "Driver"
         },
         {
             "name": "Guest",

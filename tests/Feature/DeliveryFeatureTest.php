@@ -411,11 +411,12 @@ class DeliveryFeatureTest extends TestCase
         $this->assertDatabaseCount('deliveries', 1);
     }
 
-    public function test_admin_can_create_delivery_window_and_assign_driver_only(): void
+    public function test_admin_can_create_delivery_window_and_assign_staff_or_driver_only(): void
     {
         $admin = $this->makeUser(Role::ADMIN_ID, 'delivery-admin');
         $driver = $this->makeUser(Role::DRIVER_ID, 'delivery-driver');
         $staff = $this->makeUser(Role::STAFF_ID, 'delivery-staff');
+        $customer = $this->makeUser(Role::CUSTOMER_ID, 'delivery-customer');
 
         $this->actingAs($admin)
             ->post(route('admin.delivery-windows.store'), [
@@ -425,7 +426,7 @@ class DeliveryFeatureTest extends TestCase
                 'end_time' => '11:30',
                 'capacity' => 8,
                 'is_active' => '1',
-                'driver_ids' => [$staff->id],
+                'driver_ids' => [$customer->id],
             ])
             ->assertSessionHasErrors(['driver_ids.0']);
 
@@ -437,12 +438,15 @@ class DeliveryFeatureTest extends TestCase
                 'end_time' => '11:30',
                 'capacity' => 8,
                 'is_active' => '1',
-                'driver_ids' => [$driver->id],
+                'driver_ids' => [$driver->id, $staff->id],
             ])
             ->assertRedirect(route('admin.delivery-windows.index'));
 
         $this->assertDatabaseHas('delivery_window_driver', [
             'user_id' => $driver->id,
+        ]);
+        $this->assertDatabaseHas('delivery_window_driver', [
+            'user_id' => $staff->id,
         ]);
     }
 
@@ -471,7 +475,7 @@ class DeliveryFeatureTest extends TestCase
     public function test_admin_can_update_delivery_window_and_driver_assignments(): void
     {
         $admin = $this->makeUser(Role::ADMIN_ID, 'delivery-update-admin');
-        $driver = $this->makeUser(Role::DRIVER_ID, 'delivery-update-driver');
+        $driver = $this->makeUser(Role::STAFF_ID, 'delivery-update-staff');
         $previousDriver = $this->makeUser(Role::DRIVER_ID, 'delivery-previous-driver');
         $window = DeliveryWindow::query()->create([
             'schedule_type' => DeliveryWindow::TYPE_WEEKLY,
@@ -603,6 +607,7 @@ class DeliveryFeatureTest extends TestCase
             ->get(route('admin.delivery-windows.index'))
             ->assertOk()
             ->assertSee('Delivery Windows')
+            ->assertSee('Delivery team')
             ->assertSee('Monday')
             ->assertSee('10:00 AM - 11:30 AM')
             ->assertSee('Duplicate Delivery Window')
@@ -690,7 +695,7 @@ class DeliveryFeatureTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder(['NEWER-ORDER', 'OLDER-ORDER'])
             ->assertSee('Delivery window')
-            ->assertSee('Driver')
+            ->assertSee('Assigned to')
             ->assertSee('Customer')
             ->assertSee('Order number')
             ->assertSee('Order category')
@@ -729,6 +734,7 @@ class DeliveryFeatureTest extends TestCase
             ->get(route('admin.deliveries.edit', $delivery))
             ->assertOk()
             ->assertSee('Delivery Details')
+            ->assertSee('Assigned to')
             ->assertSee('Trash delivery')
             ->assertSee('Order status')
             ->assertSee($driver->full_name);
@@ -758,10 +764,11 @@ class DeliveryFeatureTest extends TestCase
         $this->assertSame($completed->id, $delivery->order->fresh()->status_id);
     }
 
-    public function test_admin_delivery_update_requires_driver_role(): void
+    public function test_admin_delivery_update_accepts_staff_but_rejects_customers(): void
     {
         $admin = $this->makeUser(Role::ADMIN_ID, 'deliveries-role-admin');
         $staff = $this->makeUser(Role::STAFF_ID, 'deliveries-staff');
+        $customer = $this->makeUser(Role::CUSTOMER_ID, 'deliveries-customer');
         $window = DeliveryWindow::query()->create([
             'schedule_type' => DeliveryWindow::TYPE_WEEKLY,
             'day_of_week' => null,
@@ -777,7 +784,7 @@ class DeliveryFeatureTest extends TestCase
             ->put(route('admin.deliveries.update', $delivery), [
                 'delivery_window_id' => $window->id,
                 'delivery_date' => '2026-08-31',
-                'assigned_driver_id' => $staff->id,
+                'assigned_driver_id' => $customer->id,
                 'address' => 'Existing Address',
                 'latitude' => 18.2,
                 'longitude' => -63.0,
@@ -786,6 +793,22 @@ class DeliveryFeatureTest extends TestCase
             ])
             ->assertRedirect(route('admin.deliveries.edit', $delivery))
             ->assertSessionHasErrors('assigned_driver_id');
+
+        $this->actingAs($admin)
+            ->put(route('admin.deliveries.update', $delivery), [
+                'delivery_window_id' => $window->id,
+                'delivery_date' => '2026-08-31',
+                'assigned_driver_id' => $staff->id,
+                'address' => 'Existing Address',
+                'latitude' => 18.2,
+                'longitude' => -63.0,
+                'status' => 'assigned',
+                'order_status_id' => $delivery->order->status_id,
+            ])
+            ->assertRedirect(route('admin.deliveries.edit', $delivery))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($staff->id, $delivery->fresh()->assigned_driver_id);
     }
 
     public function test_admin_can_trash_delivery_without_deleting_order(): void
