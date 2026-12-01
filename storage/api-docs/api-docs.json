@@ -22,7 +22,7 @@
                     "Authentication"
                 ],
                 "summary": "Authenticate user",
-                "description": "Login with username and password to receive a Bearer token",
+                "description": "Login with a username or email address and password to receive a Bearer token. Supply either username or email.",
                 "operationId": "67d6d0fdd54fba132e1b6f55ca254183",
                 "requestBody": {
                     "required": true,
@@ -30,14 +30,20 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "username",
                                     "password",
                                     "device_name"
                                 ],
                                 "properties": {
                                     "username": {
+                                        "description": "Username or email address",
                                         "type": "string",
                                         "example": "admin"
+                                    },
+                                    "email": {
+                                        "description": "Email address, as an alternative to username",
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "admin@example.com"
                                     },
                                     "password": {
                                         "type": "string",

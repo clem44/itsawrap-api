@@ -15,14 +15,15 @@ class AuthController extends Controller
     #[OA\Post(
         path: '/login',
         summary: 'Authenticate user',
-        description: 'Login with username and password to receive a Bearer token',
+        description: 'Login with a username or email address and password to receive a Bearer token. Supply either username or email.',
         tags: ['Authentication'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['username', 'password', 'device_name'],
+                required: ['password', 'device_name'],
                 properties: [
-                    new OA\Property(property: 'username', type: 'string', example: 'admin'),
+                    new OA\Property(property: 'username', type: 'string', description: 'Username or email address', example: 'admin'),
+                    new OA\Property(property: 'email', type: 'string', format: 'email', description: 'Email address, as an alternative to username', example: 'admin@example.com'),
                     new OA\Property(property: 'password', type: 'string', example: 'admin123'),
                     new OA\Property(property: 'device_name', type: 'string', example: 'Flutter POS App'),
                 ]
@@ -44,17 +45,27 @@ class AuthController extends Controller
     )]
     public function login(Request $request): JsonResponse
     {
-        $request->validate([
-            'username' => 'required|string',
+        $validated = $request->validate([
+            'username' => ['required_without:email', 'prohibits:email', 'string'],
+            'email' => ['required_without:username', 'prohibits:username', 'email'],
             'password' => 'required|string',
             'device_name' => 'required|string',
         ]);
 
-        $user = User::where('username', $request->username)->first();
+        if (isset($validated['email'])) {
+            $user = User::query()->where('email', $validated['email'])->first();
+            $credentialField = 'email';
+        } else {
+            $user = User::query()->where('username', $validated['username'])->first();
+            if ($user === null && filter_var($validated['username'], FILTER_VALIDATE_EMAIL)) {
+                $user = User::query()->where('email', $validated['username'])->first();
+            }
+            $credentialField = 'username';
+        }
 
-        if (! $user || ! Hash::check($request->password, $user->password)) {
+        if (! $user || ! Hash::check($validated['password'], $user->password)) {
             throw ValidationException::withMessages([
-                'username' => ['The provided credentials are incorrect.'],
+                $credentialField => ['The provided credentials are incorrect.'],
             ]);
         }
 
@@ -62,7 +73,7 @@ class AuthController extends Controller
 
         return response()->json([
             'user' => $user,
-            'token' => $user->createToken($request->device_name)->plainTextToken,
+            'token' => $user->createToken($validated['device_name'])->plainTextToken,
         ]);
     }
 

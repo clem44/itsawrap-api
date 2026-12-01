@@ -53,7 +53,7 @@ Media-aware models:
 
 ### `POST /api/login`
 
-Public. Authenticates staff/customer credentials and returns a Sanctum token.
+Public. Authenticates staff/customer credentials and returns a Sanctum token. Send either `username` or `email` with the password and device name. The `username` field also accepts an email address for clients with one login field. Supplying both fields returns `422`.
 
 Request:
 
@@ -62,6 +62,16 @@ Request:
   "username": "admin",
   "password": "password",
   "device_name": "Flutter POS App"
+}
+```
+
+Email request example:
+
+```json
+{
+  "email": "driver@example.com",
+  "password": "password",
+  "device_name": "Driver Mobile App"
 }
 ```
 
