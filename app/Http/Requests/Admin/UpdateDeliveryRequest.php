@@ -24,7 +24,7 @@ class UpdateDeliveryRequest extends FormRequest
             'assigned_driver_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('users', 'id')->where(fn ($query) => $query->where('role_id', Role::DRIVER_ID)),
+                Rule::exists('users', 'id')->where(fn ($query) => $query->whereIn('role_id', [Role::STAFF_ID, Role::DRIVER_ID])),
             ],
             'address' => ['required', 'string', 'max:1000'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],

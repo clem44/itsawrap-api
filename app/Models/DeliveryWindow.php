@@ -61,6 +61,11 @@ class DeliveryWindow extends Model
         return $this->hasMany(Delivery::class);
     }
 
+    public function orders(): BelongsToMany
+    {
+        return $this->belongsToMany(Order::class, 'deliveries', 'delivery_window_id', 'order_id');
+    }
+
     public function recurringDayLabel(): string
     {
         if ($this->day_of_week === null) {

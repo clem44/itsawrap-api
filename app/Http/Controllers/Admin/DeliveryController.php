@@ -70,7 +70,7 @@ class DeliveryController extends Controller
             ->get();
 
         $drivers = User::query()
-            ->where('role_id', Role::DRIVER_ID)
+            ->whereIn('role_id', [Role::STAFF_ID, Role::DRIVER_ID])
             ->orderBy('firstname')
             ->orderBy('lastname')
             ->get();

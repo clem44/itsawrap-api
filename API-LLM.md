@@ -11,7 +11,7 @@ Generated for the Laravel app at the repository root. Use this as a high-signal 
 - Admin CMS routes use web sessions and are not the same auth surface as this API.
 - Public guest routes are intentionally separate from staff/POS routes.
 - Staff routes require `auth:sanctum` plus `staff` middleware.
-- Driver delivery routes under `/api/driver/*` require `auth:sanctum` plus `driver` middleware. Drivers can also read `/api/statuses`.
+- Delivery workflow routes under `/api/driver/*`, `GET /api/delivery-windows/today`, and `GET /api/delivery-windows/{deliveryWindow}/orders` require `auth:sanctum` plus `staff-or-driver` middleware. The `/api/driver/*` prefix is retained for existing mobile clients. Staff and drivers can also read `/api/statuses`.
 - Customer self-service routes under `/api/me/*` require `auth:sanctum` plus `customer` middleware.
 
 ## Media Object Convention
@@ -1069,18 +1069,21 @@ Delivery window records can be recurring by weekday or specific date. Availabili
 
 Delivery order payloads use a nested `delivery` object with selected `delivery_window_id`, address fields, and notes.
 
-### Driver mobile delivery API
+### Staff and driver mobile delivery API
 
-Drivers use the existing `POST /api/login`, `POST /api/logout`, `GET /api/user`, and `GET /api/statuses` endpoints. These routes require a Sanctum token for a user with the driver role (`role_id = 4`). Staff and drivers can read statuses; only staff can manage them.
+Staff (`role_id = 2`) and drivers (`role_id = 4`) use the existing `POST /api/login`, `POST /api/logout`, `GET /api/user`, and `GET /api/statuses` endpoints. Admins also pass the existing staff-or-driver middleware. Customers cannot use these delivery routes. Staff and drivers can read statuses; only staff/admin users can manage them.
 
-- `GET /api/driver/delivery-windows?date=YYYY-MM-DD` lists dated runs containing unassigned customer deliveries or the driver's own deliveries. Each window includes `available_count` and `my_count`. The date defaults to today in the configured restaurant timezone.
-- `GET /api/driver/deliveries?date=YYYY-MM-DD&scope=available` lists unassigned, pending delivery records for guest or signed-in customer orders. Use `scope=mine` for deliveries assigned to the authenticated driver. The date defaults to today. Responses include the delivery window, order, customer, items, order status, and payments.
-- `GET /api/driver/deliveries/{delivery}` shows an available delivery or one assigned to the driver.
-- `POST /api/driver/delivery-windows/{deliveryWindow}/claim` with `{"delivery_date":"YYYY-MM-DD"}` atomically assigns all currently unassigned customer deliveries in that dated window to the authenticated driver. Past runs return `422`; an empty or already claimed run returns `409`.
-- `PATCH /api/driver/deliveries/{delivery}/status` with `{"status_id":3}` updates the order status on the driver's assigned delivery. It uses the same reward and customer notification workflow as admin status updates. A completed or delivered order marks the delivery `delivered`; a cancelled order marks it `cancelled`.
-- `POST /api/driver/deliveries/{delivery}/payments` with `{"amount":"13.00","method":"cash"}` records a completed payment on the driver's assigned delivery. Methods are `cash`, `card`, `mobile`, and `other`. Card payments require `card_last_four`. The amount must be positive, have at most two decimal places, and fit within the unpaid order balance.
+- `GET /api/delivery-windows/today` uses the same delivery window presenter as the guest and customer routes, with active windows and availability flags. This is the staff/driver token route; `/api/me/delivery-windows/today` remains customer-only.
+- `GET /api/delivery-windows/{deliveryWindow}/orders` returns `{ "orders": [...] }` for orders attached through the `deliveries` table. Use optional `?date=YYYY-MM-DD` to filter a recurring window to one day. Staff/admin users see all attached orders. Drivers see only unassigned customer delivery orders that remain available and their own assigned customer deliveries. Orders include customer, status, delivery, items, and payments. `DeliveryWindow::orders()` is the Eloquent relationship behind this endpoint.
 
-Driver routes return `403` for other roles and `404` for another driver's delivery. Existing staff `/api/orders` and `/api/payments` write routes remain staff-only.
+- `GET /api/driver/delivery-windows?date=YYYY-MM-DD` lists dated runs containing unassigned customer deliveries or the authenticated user's own deliveries. Each window includes `available_count` and `my_count`. The date defaults to today in the configured restaurant timezone.
+- `GET /api/driver/deliveries?date=YYYY-MM-DD&scope=available` lists unassigned, pending delivery records for guest or signed-in customer orders. Use `scope=mine` for deliveries assigned to the authenticated staff or driver user. The date defaults to today. Responses include the delivery window, order, customer, items, order status, and payments.
+- `GET /api/driver/deliveries/{delivery}` shows an available delivery or one assigned to the authenticated user.
+- `POST /api/driver/delivery-windows/{deliveryWindow}/claim` with `{"delivery_date":"YYYY-MM-DD"}` atomically assigns all currently unassigned customer deliveries in that dated window to the authenticated staff or driver user. Past runs return `422`; an empty or already claimed run returns `409`.
+- `PATCH /api/driver/deliveries/{delivery}/status` with `{"status_id":3}` updates the order status on a delivery assigned to the authenticated user. It uses the same reward and customer notification workflow as admin status updates. A completed or delivered order marks the delivery `delivered`; a cancelled order marks it `cancelled`.
+- `POST /api/driver/deliveries/{delivery}/payments` with `{"amount":"13.00","method":"cash"}` records a completed payment on a delivery assigned to the authenticated user. Methods are `cash`, `card`, `mobile`, and `other`. Card payments require `card_last_four`. The amount must be positive, have at most two decimal places, and fit within the unpaid order balance.
+
+These delivery routes return `403` for customer tokens and `404` when a delivery is assigned to someone else. Existing staff `/api/orders` and `/api/payments` write routes remain staff-only.
 
 ## Core Model Structures
 
@@ -1485,6 +1488,7 @@ Relationships:
 - `branch`
 - `drivers`
 - `deliveries`
+- `orders` (through the `deliveries` table)
 
 ### `Delivery`
 

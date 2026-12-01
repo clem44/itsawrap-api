@@ -31,7 +31,7 @@ class DeliveryWindowController extends Controller
 
         $branches = Branch::query()->where('active', true)->orderBy('name')->get();
         $drivers = User::query()
-            ->where('role_id', Role::DRIVER_ID)
+            ->whereIn('role_id', [Role::STAFF_ID, Role::DRIVER_ID])
             ->orderBy('firstname')
             ->orderBy('lastname')
             ->get();
@@ -108,7 +108,7 @@ class DeliveryWindowController extends Controller
             'driver_ids' => ['nullable', 'array'],
             'driver_ids.*' => [
                 'integer',
-                Rule::exists('users', 'id')->where(fn ($query) => $query->where('role_id', Role::DRIVER_ID)),
+                Rule::exists('users', 'id')->where(fn ($query) => $query->whereIn('role_id', [Role::STAFF_ID, Role::DRIVER_ID])),
             ],
         ]);
 

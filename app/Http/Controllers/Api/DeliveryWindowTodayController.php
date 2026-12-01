@@ -30,6 +30,18 @@ class DeliveryWindowTodayController extends Controller
             new OA\Response(response: 403, description: 'Customer access required'),
         ]
     )]
+    #[OA\Get(
+        path: '/delivery-windows/today',
+        summary: "List today's staff delivery windows",
+        description: "Get today's active delivery windows for an authenticated staff or driver user.",
+        tags: ['Delivery'],
+        security: [['bearerAuth' => []]],
+        responses: [
+            new OA\Response(response: 200, description: 'Delivery windows for today'),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Staff or driver access required'),
+        ]
+    )]
     public function __invoke(DeliveryScheduler $deliveryScheduler): JsonResponse
     {
         return response()->json([
