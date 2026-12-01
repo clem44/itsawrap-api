@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,29 @@ class UserController extends Controller
     public function index(): JsonResponse
     {
         return response()->json(User::all());
+    }
+
+    #[OA\Get(
+        path: '/users/{role}',
+        summary: 'List users with a role',
+        description: 'Filter users by a role code such as admin, staff, customer, or driver. Numeric paths remain user IDs.',
+        tags: ['Users'],
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'role', in: 'path', required: true, description: 'Role code', schema: new OA\Schema(type: 'string', example: 'driver')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Users with the requested role', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/User'))),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Staff access required'),
+            new OA\Response(response: 404, description: 'Role not found'),
+        ]
+    )]
+    public function byRole(string $role): JsonResponse
+    {
+        $roleModel = Role::query()->where('code', $role)->firstOrFail();
+
+        return response()->json($roleModel->users()->orderBy('firstname')->orderBy('lastname')->get());
     }
 
     #[OA\Get(

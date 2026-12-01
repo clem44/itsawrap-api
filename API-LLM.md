@@ -78,6 +78,7 @@ Authenticated. Returns the current authenticated user.
 Staff-only:
 
 - `GET /api/users`
+- `GET /api/users/{role}` lists users with a role code such as `driver` or `staff`. Numeric paths remain individual user IDs; an unknown role code returns `404`.
 - `POST /api/users`
 - `GET /api/users/{user}`
 - `PUT|PATCH /api/users/{user}`

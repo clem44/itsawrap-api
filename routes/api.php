@@ -107,6 +107,8 @@ Route::middleware(['auth:sanctum', 'staff-or-driver'])->prefix('driver')->group(
 Route::middleware(['auth:sanctum', 'staff'])->group(function () {
     Route::get('/users/username-exists', [UserController::class, 'usernameExists']);
     Route::get('/users/email-exists', [UserController::class, 'emailExists']);
+    Route::get('/users/{role}', [UserController::class, 'byRole'])
+        ->where('role', '[A-Za-z][A-Za-z0-9_-]*');
     Route::apiResource('users', UserController::class);
     Route::apiResource('categories', CategoryController::class);
     Route::post('/items/{item}/options', [ItemController::class, 'syncOptions']);
