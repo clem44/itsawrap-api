@@ -8,6 +8,7 @@ use App\Models\DeliveryWindow;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Role;
+use App\Models\User;
 use App\Services\Orders\OrderStatusUpdater;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +20,28 @@ use OpenApi\Attributes as OA;
 
 class DriverDeliveryController extends Controller
 {
+    #[OA\Get(
+        path: '/driver/team',
+        summary: 'List driver teammates',
+        description: 'Driver-role users, for the drivers app Team tab. Unlike /users/{role}, staff and drivers can both call this.',
+        tags: ['Delivery'],
+        security: [['bearerAuth' => []]],
+        responses: [
+            new OA\Response(response: 200, description: 'Driver-role users', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/User'))),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Staff or driver access required'),
+        ]
+    )]
+    public function team(): JsonResponse
+    {
+        $drivers = User::query()->where('role_id', Role::DRIVER_ID)
+            ->with('role')
+            ->orderBy('firstname')->orderBy('lastname')
+            ->get();
+
+        return response()->json($drivers);
+    }
+
     #[OA\Get(
         path: '/delivery-windows/{deliveryWindow}/orders',
         summary: 'List orders attached to a delivery window',

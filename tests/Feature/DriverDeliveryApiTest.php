@@ -172,6 +172,26 @@ class DriverDeliveryApiTest extends TestCase
             ->assertCreated()->assertJsonPath('type', 'delivery');
     }
 
+    public function test_staff_and_drivers_can_list_the_driver_team_but_customers_cannot(): void
+    {
+        $driver = $this->user(Role::DRIVER_ID, 'driver');
+        $otherDriver = $this->user(Role::DRIVER_ID, 'other-driver');
+        $this->user(Role::STAFF_ID, 'staff');
+
+        Sanctum::actingAs($driver);
+        $this->getJson('/api/driver/team')
+            ->assertOk()
+            ->assertJsonCount(2)
+            ->assertJsonPath('0.id', $driver->id)
+            ->assertJsonPath('1.id', $otherDriver->id);
+
+        Sanctum::actingAs($this->user(Role::STAFF_ID, 'staff-2'));
+        $this->getJson('/api/driver/team')->assertOk()->assertJsonCount(2);
+
+        Sanctum::actingAs($this->user(Role::CUSTOMER_ID, 'customer'));
+        $this->getJson('/api/driver/team')->assertForbidden();
+    }
+
     private function user(int $roleId, string $username): User
     {
         return User::query()->create([

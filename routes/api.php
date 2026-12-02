@@ -95,6 +95,7 @@ Route::middleware(['auth:sanctum', 'customer'])->prefix('me')->group(function ()
 
 // Delivery workflow routes for staff and drivers; retain the existing URL prefix for mobile clients.
 Route::middleware(['auth:sanctum', 'staff-or-driver'])->prefix('driver')->group(function () {
+    Route::get('/team', [DriverDeliveryController::class, 'team']);
     Route::get('/delivery-windows', [DriverDeliveryController::class, 'windows']);
     Route::post('/delivery-windows/{deliveryWindow}/claim', [DriverDeliveryController::class, 'claim']);
     Route::get('/deliveries', [DriverDeliveryController::class, 'index']);
