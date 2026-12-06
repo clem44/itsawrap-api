@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\OptionValue;
+use App\Support\Ingredients\IngredientPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,7 @@ class PopularCategoryItemsController extends Controller
             new OA\Response(response: 422, description: 'Invalid limit'),
         ]
     )]
-    public function __invoke(Request $request, Category $category): JsonResponse
+    public function __invoke(Request $request, Category $category, IngredientPresenter $ingredientPresenter): JsonResponse
     {
         abort_unless($category->active && $category->menu_visibility, 404);
 
@@ -78,6 +79,7 @@ class PopularCategoryItemsController extends Controller
             ->with([
                 'category' => fn ($query) => $query->withMedia(Category::IMAGE_TAG),
                 'taxes',
+                'ingredientRecords.allergens',
                 'itemOptions.option',
                 'itemOptions.itemOptionValues.optionValue' => fn ($query) => $query->withMedia(OptionValue::IMAGE_TAG),
                 'itemOptions.itemOptionValues.optionDependency.childOption.option',
@@ -103,6 +105,6 @@ class PopularCategoryItemsController extends Controller
                 }
             });
 
-        return response()->json($items);
+        return response()->json($items->map($ingredientPresenter->item(...)));
     }
 }

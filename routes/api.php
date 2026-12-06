@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AllergenController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BranchController;
 use App\Http\Controllers\Api\BundleController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Api\GuestOrderController;
 use App\Http\Controllers\Api\GuestRegistrationController;
 use App\Http\Controllers\Api\GuestSettingController;
 use App\Http\Controllers\Api\GuestSliderController;
+use App\Http\Controllers\Api\IngredientController;
 use App\Http\Controllers\Api\ItemController;
 use App\Http\Controllers\Api\ItemOptionController;
 use App\Http\Controllers\Api\ItemOptionValueController;
@@ -50,6 +52,10 @@ Route::prefix('guest')->group(function () {
     Route::get('/settings/{key}', GuestSettingController::class);
     Route::get('/sliders/{slug}', [GuestSliderController::class, 'show']);
     Route::middleware('throttle:guest-menu')->get('/menu', GuestMenuController::class);
+    Route::middleware('throttle:guest-menu')->get('/ingredients', [IngredientController::class, 'guestIndex']);
+    Route::middleware('throttle:guest-menu')->get('/ingredients/{ingredient}', [IngredientController::class, 'guestShow']);
+    Route::middleware('throttle:guest-menu')->get('/allergens', [AllergenController::class, 'guestIndex']);
+    Route::middleware('throttle:guest-menu')->get('/allergens/{allergen}', [AllergenController::class, 'guestShow']);
     Route::middleware('throttle:guest-menu')->get('/categories/{category}/popular-items', PopularCategoryItemsController::class);
     Route::middleware('throttle:guest-delivery-windows')->get('/delivery-windows/today', DeliveryWindowTodayController::class);
     Route::middleware('throttle:guest-store-status')->get('/store-status', StoreStatusController::class);
@@ -67,6 +73,10 @@ Route::prefix('guest')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
+    Route::get('/ingredients', [IngredientController::class, 'index']);
+    Route::get('/ingredients/{ingredient}', [IngredientController::class, 'show']);
+    Route::get('/allergens', [AllergenController::class, 'index']);
+    Route::get('/allergens/{allergen}', [AllergenController::class, 'show']);
     Route::get('/categories/{category}/popular-items', PopularCategoryItemsController::class);
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store']);
     Route::delete('/push-subscriptions/{pushSubscription}', [PushSubscriptionController::class, 'destroy']);

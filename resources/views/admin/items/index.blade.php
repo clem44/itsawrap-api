@@ -44,6 +44,7 @@
             selectedOptionInModal: null,
             optionValuesError: '',
             optionValuesSaving: false,
+            pendingOptionQtyUpdates: [],
             newDependencyOptions: {},
             createOptions: @js(old('form_action') === 'create' ? collect(old('options', []))->map(fn ($optionId) => (int) $optionId)->all() : []),
             createIngredientIds: @js(old('form_action') === 'create' ? collect(old('ingredient_ids', []))->map(fn ($id) => (int) $id)->all() : []),
@@ -304,6 +305,50 @@
                     alert('Failed to update quantity setting. Please try again.');
                 }
             },
+
+            updateOptionMaxQty(option, value) {
+                const update = this.persistOptionMaxQty(option, value);
+                this.pendingOptionQtyUpdates.push(update);
+                update.finally(() => {
+                    this.pendingOptionQtyUpdates = this.pendingOptionQtyUpdates.filter(pending => pending !== update);
+                });
+            },
+
+            async persistOptionMaxQty(option, value) {
+                const previous = option.qty;
+                option.qty = value === '' ? null : value;
+
+                try {
+                    const response = await fetch(
+                        this.itemOptionRoute
+                            .replace('__ITEM__', this.editOptionsItem.id)
+                            .replace('__ITEM_OPTION__', option.itemOptionId),
+                        {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                            },
+                            body: JSON.stringify({ qty: option.qty })
+                        }
+                    );
+
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok) {
+                        option.qty = previous;
+                        alert(Object.values(result.errors || {}).flat()[0] || 'Failed to update max quantity. Please try again.');
+                        return false;
+                    }
+
+                    option.qty = result.qty;
+                    return true;
+                } catch (error) {
+                    option.qty = previous;
+                    console.error('Error updating item option max quantity:', error);
+                    alert('Failed to update max quantity. Please try again.');
+                    return false;
+                }
+            },
             
             async updateOptionEnableRange(option, enabled) {
                 const previous = option.range;
@@ -545,6 +590,11 @@
             async saveEditedOptions() {
                 this.optionValuesError = '';
                 this.optionValuesSaving = true;
+                const quantityUpdates = await Promise.all(this.pendingOptionQtyUpdates);
+                if (quantityUpdates.some(saved => !saved)) {
+                    this.optionValuesSaving = false;
+                    return;
+                }
                 const updatedValues = {};
                 const dependencies = {};
                 const dependencyValues = {};
@@ -1148,7 +1198,7 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                                             </svg>
                                         </button>
-                                        <div v-show="isOptionExpanded(option.id)" class="border-t border-gray-200 bg-white px-3 py-3 space-y-3">
+                                        <div v-show="isOptionExpanded(option.id)" class="border-t border-gray-200 bg-white px-3 py-3 space-y-2">
                                             <div class="flex items-center justify-between gap-2">
                                                 <span class="text-xs font-semibold text-gray-700">Enable quantity</span>
                                                 <label class="inline-flex items-center cursor-pointer">
@@ -1161,6 +1211,19 @@
                                                     <div class="relative w-9 h-5 rounded-full bg-gray-200 transition-colors peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-[var(--color-sage)] peer-checked:bg-[var(--color-sage)] after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"></div>
                                                 </label>
                                             </div>
+                                            <label v-if="option.enable_qty" class="block">
+                                                <span class="text-xs text-gray-500">Max quantity</span>
+                                                <input
+                                                    type="number"
+                                                    min="1"
+                                                    step="1"
+                                                    :value="option.qty ?? ''"
+                                                    @change.stop="updateOptionMaxQty(option, $event.target.value)"
+                                                    @click.stop
+                                                    class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:border-[var(--color-sage)] focus:outline-none focus:ring-1 focus:ring-[var(--color-sage)]"
+                                                    placeholder="Enter max quantity"
+                                                >
+                                            </label>
                                             <div class="flex items-center justify-between gap-2">
                                                 <span class="text-xs font-semibold text-gray-700">Enable Range</span>
                                                 <label class="inline-flex items-center cursor-pointer">

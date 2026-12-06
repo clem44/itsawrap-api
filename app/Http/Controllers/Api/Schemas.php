@@ -21,6 +21,27 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: 'Allergen',
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', example: 1),
+        new OA\Property(property: 'name', type: 'string', example: 'milk'),
+        new OA\Property(property: 'displayname', type: 'string', example: 'Milk'),
+        new OA\Property(property: 'description', type: 'string', nullable: true),
+        new OA\Property(property: 'active', type: 'boolean', example: true),
+    ]
+)]
+#[OA\Schema(
+    schema: 'Ingredient',
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', example: 1),
+        new OA\Property(property: 'name', type: 'string', example: 'cheese'),
+        new OA\Property(property: 'displayname', type: 'string', example: 'Cheese'),
+        new OA\Property(property: 'description', type: 'string', nullable: true),
+        new OA\Property(property: 'active', type: 'boolean', example: true),
+        new OA\Property(property: 'allergens', type: 'array', items: new OA\Items(ref: '#/components/schemas/Allergen')),
+    ]
+)]
+#[OA\Schema(
     schema: 'Item',
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 1),
@@ -39,9 +60,19 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
-    schema: 'PopularItem',
+    schema: 'ItemWithIngredients',
     allOf: [
         new OA\Schema(ref: '#/components/schemas/Item'),
+        new OA\Schema(properties: [
+            new OA\Property(property: 'ingredients', type: 'array', description: 'Assigned structured ingredients', items: new OA\Items(ref: '#/components/schemas/Ingredient')),
+            new OA\Property(property: 'ingredients_text', type: 'string', nullable: true, description: 'Legacy free-text ingredients'),
+        ]),
+    ]
+)]
+#[OA\Schema(
+    schema: 'PopularItem',
+    allOf: [
+        new OA\Schema(ref: '#/components/schemas/ItemWithIngredients'),
         new OA\Schema(properties: [
             new OA\Property(property: 'units_sold', type: 'integer', description: 'Total non-reward units on completed or delivered orders', example: 184),
         ]),

@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\ItemOption;
 use App\Models\ItemOptionValue;
 use App\Models\OptionDependency;
+use App\Support\Ingredients\IngredientPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,18 +31,19 @@ class ItemController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'List of items',
-                content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Item'))
+                content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/ItemWithIngredients'))
             ),
             new OA\Response(response: 401, description: 'Unauthenticated'),
         ]
     )]
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, IngredientPresenter $ingredientPresenter): JsonResponse
     {
         $query = Item::query()
             ->withMedia(Item::IMAGE_TAG)
             ->with([
                 'category' => fn ($query) => $query->withMedia(Category::IMAGE_TAG),
                 'taxes',
+                'ingredientRecords.allergens',
                 'itemOptions.option',
                 'itemOptions.itemOptionValues.optionValue',
                 'itemOptions.itemOptionValues.optionDependency.childOption.option',
@@ -62,7 +64,7 @@ class ItemController extends Controller
                 $item->category?->includePrimaryImageMedia();
             });
 
-        return response()->json($items);
+        return response()->json($items->map($ingredientPresenter->item(...)));
     }
 
     #[OA\Post(
@@ -134,18 +136,19 @@ class ItemController extends Controller
             new OA\Parameter(name: 'id', in: 'path', required: true, description: 'Item ID', schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Item details', content: new OA\JsonContent(ref: '#/components/schemas/Item')),
+            new OA\Response(response: 200, description: 'Item details', content: new OA\JsonContent(ref: '#/components/schemas/ItemWithIngredients')),
             new OA\Response(response: 401, description: 'Unauthenticated'),
             new OA\Response(response: 404, description: 'Item not found'),
         ]
     )]
-    public function show(Item $item): JsonResponse
+    public function show(Item $item, IngredientPresenter $ingredientPresenter): JsonResponse
     {
         $item
             ->loadMedia(Item::IMAGE_TAG)
             ->load([
                 'category' => fn ($query) => $query->withMedia(Category::IMAGE_TAG),
                 'taxes',
+                'ingredientRecords.allergens',
                 'itemOptions.option',
                 'itemOptions.itemOptionValues.optionValue',
                 'itemOptions.itemOptionValues.optionDependency.childOption.option',
@@ -154,7 +157,7 @@ class ItemController extends Controller
         $item->includePrimaryImageMedia();
         $item->category?->includePrimaryImageMedia();
 
-        return response()->json($item);
+        return response()->json($ingredientPresenter->item($item));
     }
 
     #[OA\Put(

@@ -16,6 +16,146 @@
         }
     ],
     "paths": {
+        "/guest/allergens": {
+            "get": {
+                "tags": [
+                    "Guest",
+                    "Allergens"
+                ],
+                "summary": "List active allergens",
+                "operationId": "8ee3c230efcc6bbb2cd9bd3735a50ac0",
+                "responses": {
+                    "200": {
+                        "description": "Active allergens",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Allergen"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests"
+                    }
+                }
+            }
+        },
+        "/allergens": {
+            "get": {
+                "tags": [
+                    "Allergens"
+                ],
+                "summary": "List allergens",
+                "operationId": "d0f7143dd7d4433fc4fa8f8307f15fbb",
+                "responses": {
+                    "200": {
+                        "description": "Allergens",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Allergen"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/guest/allergens/{allergen}": {
+            "get": {
+                "tags": [
+                    "Guest",
+                    "Allergens"
+                ],
+                "summary": "Get an active allergen",
+                "operationId": "a6907267f2df7378de6246f1d0aec4ec",
+                "parameters": [
+                    {
+                        "name": "allergen",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Allergen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Allergen"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Allergen not found or inactive"
+                    },
+                    "429": {
+                        "description": "Too many requests"
+                    }
+                }
+            }
+        },
+        "/allergens/{allergen}": {
+            "get": {
+                "tags": [
+                    "Allergens"
+                ],
+                "summary": "Get an allergen",
+                "operationId": "be3585d815bff08f50326c0f8f1acb1e",
+                "parameters": [
+                    {
+                        "name": "allergen",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Allergen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Allergen"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "404": {
+                        "description": "Allergen not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/login": {
             "post": {
                 "tags": [
@@ -2580,7 +2720,7 @@
                                         "items": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/Item"
+                                                "$ref": "#/components/schemas/ItemWithIngredients"
                                             }
                                         },
                                         "bundles": {
@@ -3079,6 +3219,146 @@
                 }
             }
         },
+        "/guest/ingredients": {
+            "get": {
+                "tags": [
+                    "Guest",
+                    "Ingredients"
+                ],
+                "summary": "List active ingredients",
+                "operationId": "20fe7f2aaac7726df08d64f439492d44",
+                "responses": {
+                    "200": {
+                        "description": "Active ingredients",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Ingredient"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests"
+                    }
+                }
+            }
+        },
+        "/ingredients": {
+            "get": {
+                "tags": [
+                    "Ingredients"
+                ],
+                "summary": "List ingredients",
+                "operationId": "f2d4e22c109927f4eac07a24432b4799",
+                "responses": {
+                    "200": {
+                        "description": "Ingredients",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Ingredient"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/guest/ingredients/{ingredient}": {
+            "get": {
+                "tags": [
+                    "Guest",
+                    "Ingredients"
+                ],
+                "summary": "Get an active ingredient",
+                "operationId": "25ed96c1b34988d995667904d8f5e425",
+                "parameters": [
+                    {
+                        "name": "ingredient",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ingredient",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Ingredient"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Ingredient not found or inactive"
+                    },
+                    "429": {
+                        "description": "Too many requests"
+                    }
+                }
+            }
+        },
+        "/ingredients/{ingredient}": {
+            "get": {
+                "tags": [
+                    "Ingredients"
+                ],
+                "summary": "Get an ingredient",
+                "operationId": "7eecfbf774b044885ea575fd3dceb3c5",
+                "parameters": [
+                    {
+                        "name": "ingredient",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ingredient",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Ingredient"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "404": {
+                        "description": "Ingredient not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/items": {
             "get": {
                 "tags": [
@@ -3115,7 +3395,7 @@
                                 "schema": {
                                     "type": "array",
                                     "items": {
-                                        "$ref": "#/components/schemas/Item"
+                                        "$ref": "#/components/schemas/ItemWithIngredients"
                                     }
                                 }
                             }
@@ -3247,7 +3527,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Item"
+                                    "$ref": "#/components/schemas/ItemWithIngredients"
                                 }
                             }
                         }
@@ -8003,6 +8283,62 @@
                 },
                 "type": "object"
             },
+            "Allergen": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "milk"
+                    },
+                    "displayname": {
+                        "type": "string",
+                        "example": "Milk"
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "active": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "type": "object"
+            },
+            "Ingredient": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "cheese"
+                    },
+                    "displayname": {
+                        "type": "string",
+                        "example": "Cheese"
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "active": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "allergens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Allergen"
+                        }
+                    }
+                },
+                "type": "object"
+            },
             "Item": {
                 "properties": {
                     "id": {
@@ -8067,10 +8403,34 @@
                 },
                 "type": "object"
             },
-            "PopularItem": {
+            "ItemWithIngredients": {
                 "allOf": [
                     {
                         "$ref": "#/components/schemas/Item"
+                    },
+                    {
+                        "properties": {
+                            "ingredients": {
+                                "description": "Assigned structured ingredients",
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/Ingredient"
+                                }
+                            },
+                            "ingredients_text": {
+                                "description": "Legacy free-text ingredients",
+                                "type": "string",
+                                "nullable": true
+                            }
+                        },
+                        "type": "object"
+                    }
+                ]
+            },
+            "PopularItem": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/ItemWithIngredients"
                     },
                     {
                         "properties": {
@@ -10870,6 +11230,14 @@
             "description": "Branch management"
         },
         {
+            "name": "Guest",
+            "description": "Guest"
+        },
+        {
+            "name": "Allergens",
+            "description": "Allergens"
+        },
+        {
             "name": "Bundles",
             "description": "Bundles"
         },
@@ -10886,12 +11254,12 @@
             "description": "Delivery"
         },
         {
-            "name": "Guest",
-            "description": "Guest"
-        },
-        {
             "name": "Guest Sliders",
             "description": "Guest Sliders"
+        },
+        {
+            "name": "Ingredients",
+            "description": "Ingredients"
         },
         {
             "name": "Item Options",

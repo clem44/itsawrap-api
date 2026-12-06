@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\OptionValue;
 use App\Support\Bundles\BundlePresenter;
+use App\Support\Ingredients\IngredientPresenter;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
@@ -25,7 +26,7 @@ class GuestMenuController extends Controller
                 content: new OA\JsonContent(
                     properties: [
                         new OA\Property(property: 'categories', type: 'array', items: new OA\Items(ref: '#/components/schemas/Category')),
-                        new OA\Property(property: 'items', type: 'array', items: new OA\Items(ref: '#/components/schemas/Item')),
+                        new OA\Property(property: 'items', type: 'array', items: new OA\Items(ref: '#/components/schemas/ItemWithIngredients')),
                         new OA\Property(property: 'bundles', type: 'array', items: new OA\Items(ref: '#/components/schemas/Bundle')),
                     ],
                     type: 'object'
@@ -34,7 +35,7 @@ class GuestMenuController extends Controller
             new OA\Response(response: 429, description: 'Too many requests'),
         ]
     )]
-    public function __invoke(BundlePresenter $bundlePresenter): JsonResponse
+    public function __invoke(BundlePresenter $bundlePresenter, IngredientPresenter $ingredientPresenter): JsonResponse
     {
         $categories = Category::query()
             ->whereHas('items', fn ($query) => $query->where('active', true))
@@ -49,6 +50,7 @@ class GuestMenuController extends Controller
             ->with([
                 'category' => fn ($query) => $query->withMedia(Category::IMAGE_TAG),
                 'taxes',
+                'ingredientRecords.allergens',
                 'itemOptions.option',
                 'itemOptions.itemOptionValues.optionValue' => fn ($query) => $query->withMedia(OptionValue::IMAGE_TAG),
                 'itemOptions.itemOptionValues.optionDependency.childOption.option',
@@ -76,7 +78,7 @@ class GuestMenuController extends Controller
 
         return response()->json([
             'categories' => $categories,
-            'items' => $items,
+            'items' => $items->map($ingredientPresenter->item(...)),
             'bundles' => $bundles,
         ]);
     }

@@ -64,6 +64,41 @@ class AdminItemOptionRangeTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_set_and_clear_item_option_max_quantity(): void
+    {
+        [$admin, $item, $itemOption] = $this->makeItemOption();
+
+        $this->actingAs($admin)
+            ->patchJson(route('admin.items.item-options.update-qty', [$item, $itemOption]), [
+                'enable_qty' => true,
+                'qty' => 5,
+            ])
+            ->assertOk()
+            ->assertJsonPath('enable_qty', true)
+            ->assertJsonPath('qty', 5);
+
+        $this->assertDatabaseHas('item_options', ['id' => $itemOption->id, 'qty' => 5]);
+
+        $this->actingAs($admin)
+            ->patchJson(route('admin.items.item-options.update-qty', [$item, $itemOption]), ['qty' => null])
+            ->assertOk()
+            ->assertJsonPath('qty', null);
+
+        $this->assertDatabaseHas('item_options', ['id' => $itemOption->id, 'qty' => null]);
+    }
+
+    public function test_item_option_max_quantity_must_be_a_positive_integer(): void
+    {
+        [$admin, $item, $itemOption] = $this->makeItemOption();
+
+        $this->actingAs($admin)
+            ->patchJson(route('admin.items.item-options.update-qty', [$item, $itemOption]), ['qty' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['qty']);
+
+        $this->assertDatabaseHas('item_options', ['id' => $itemOption->id, 'qty' => null]);
+    }
+
     /**
      * @return array{0: \App\Models\User, 1: \App\Models\Item, 2: \App\Models\ItemOption}
      */

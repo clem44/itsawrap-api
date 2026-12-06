@@ -400,6 +400,7 @@ class ItemController extends Controller
 
         $validated = $request->validate([
             'enable_qty' => 'nullable|boolean',
+            'qty' => 'nullable|integer|min:1',
             'range' => 'nullable|boolean',
             'min' => 'nullable|integer|min:0',
             'max' => 'nullable|integer|min:0',
@@ -422,6 +423,7 @@ class ItemController extends Controller
 
         $itemOption->update([
             'enable_qty' => (bool) ($validated['enable_qty'] ?? $itemOption->enable_qty),
+            'qty' => array_key_exists('qty', $validated) ? $validated['qty'] : $itemOption->qty,
             'range' => (bool) ($validated['range'] ?? $itemOption->range),
             'min' => array_key_exists('min', $validated) ? $validated['min'] : $itemOption->min,
             'max' => array_key_exists('max', $validated) ? $validated['max'] : $itemOption->max,
@@ -434,6 +436,7 @@ class ItemController extends Controller
         return response()->json([
             'success' => true,
             'enable_qty' => $itemOption->enable_qty,
+            'qty' => $itemOption->qty,
             'range' => $itemOption->range,
             'min' => $itemOption->min,
             'max' => $itemOption->max,
