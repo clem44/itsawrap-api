@@ -39,6 +39,15 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: 'PopularItem',
+    allOf: [
+        new OA\Schema(ref: '#/components/schemas/Item'),
+        new OA\Schema(properties: [
+            new OA\Property(property: 'units_sold', type: 'integer', description: 'Total non-reward units on completed or delivered orders', example: 184),
+        ]),
+    ]
+)]
+#[OA\Schema(
     schema: 'PrimaryMedia',
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 10),

@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\OrderItemController;
 use App\Http\Controllers\Api\OrderReferralRewardController;
 use App\Http\Controllers\Api\OrderRewardController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\PopularCategoryItemsController;
 use App\Http\Controllers\Api\PushSubscriptionController;
 use App\Http\Controllers\Api\ReferralCodeController;
 use App\Http\Controllers\Api\RewardProgramController;
@@ -49,6 +50,7 @@ Route::prefix('guest')->group(function () {
     Route::get('/settings/{key}', GuestSettingController::class);
     Route::get('/sliders/{slug}', [GuestSliderController::class, 'show']);
     Route::middleware('throttle:guest-menu')->get('/menu', GuestMenuController::class);
+    Route::middleware('throttle:guest-menu')->get('/categories/{category}/popular-items', PopularCategoryItemsController::class);
     Route::middleware('throttle:guest-delivery-windows')->get('/delivery-windows/today', DeliveryWindowTodayController::class);
     Route::middleware('throttle:guest-store-status')->get('/store-status', StoreStatusController::class);
     Route::get('/bundles', [BundleController::class, 'index']);
@@ -65,6 +67,7 @@ Route::prefix('guest')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
+    Route::get('/categories/{category}/popular-items', PopularCategoryItemsController::class);
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store']);
     Route::delete('/push-subscriptions/{pushSubscription}', [PushSubscriptionController::class, 'destroy']);
     Route::middleware('staff-or-driver')->get('/statuses', [StatusController::class, 'index']);

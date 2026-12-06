@@ -19,6 +19,7 @@ class RewardService
     private const REWARD_ELIGIBLE_ORDER_STATUSES = [
         'active',
         'completed',
+        'delivered',
     ];
 
     public function recordOrderCompleted(Order $order): void

@@ -2178,6 +2178,42 @@
                 ]
             }
         },
+        "/driver/team": {
+            "get": {
+                "tags": [
+                    "Delivery"
+                ],
+                "summary": "List driver teammates",
+                "description": "Driver-role users, for the drivers app Team tab. Unlike /users/{role}, staff and drivers can both call this.",
+                "operationId": "8507f3e0e96791c1e008ae8a450f9097",
+                "responses": {
+                    "200": {
+                        "description": "Driver-role users",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/User"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Staff or driver access required"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/delivery-windows/{deliveryWindow}/orders": {
             "get": {
                 "tags": [
@@ -6242,6 +6278,123 @@
                 ]
             }
         },
+        "/guest/categories/{category}/popular-items": {
+            "get": {
+                "tags": [
+                    "Guest"
+                ],
+                "summary": "Get popular items in a category for the storefront",
+                "description": "Returns active, menu-visible items with at least one sale, ranked by the total quantity on completed or delivered orders. Reward items, cancelled orders, and soft-deleted orders do not count.",
+                "operationId": "03fe4d44c91457528b5a109e206a13af",
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Number of items, from 1 to 50 (default 10)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "maximum": 50,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Items ranked by units sold",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PopularItem"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Category not found or not available on the menu"
+                    },
+                    "422": {
+                        "description": "Invalid limit"
+                    },
+                    "429": {
+                        "description": "Too many requests"
+                    }
+                }
+            }
+        },
+        "/categories/{category}/popular-items": {
+            "get": {
+                "tags": [
+                    "Items"
+                ],
+                "summary": "Get popular items in a category",
+                "description": "Sanctum-authenticated version of the storefront popularity list, available to all authenticated roles.",
+                "operationId": "cfa521a4282dee9ec2dee820847041a9",
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Number of items, from 1 to 50 (default 10)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "maximum": 50,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Items ranked by units sold",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PopularItem"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "404": {
+                        "description": "Category not found or not available on the menu"
+                    },
+                    "422": {
+                        "description": "Invalid limit"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/push-subscriptions": {
             "post": {
                 "tags": [
@@ -7913,6 +8066,23 @@
                     }
                 },
                 "type": "object"
+            },
+            "PopularItem": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/Item"
+                    },
+                    {
+                        "properties": {
+                            "units_sold": {
+                                "description": "Total non-reward units on completed or delivered orders",
+                                "type": "integer",
+                                "example": 184
+                            }
+                        },
+                        "type": "object"
+                    }
+                ]
             },
             "PrimaryMedia": {
                 "properties": {

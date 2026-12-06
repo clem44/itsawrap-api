@@ -108,6 +108,24 @@ Returns active storefront menu data: categories, items, options, option values, 
 
 Category objects include the boolean `menu_visibility` field. The endpoint returns the field as stored; menu clients should use it to decide whether to display a category.
 
+### Popular items by category
+
+- Public: `GET /api/guest/categories/{category}/popular-items?limit=10`
+- Authenticated (Sanctum Bearer token, any role): `GET /api/categories/{category}/popular-items?limit=10`
+
+Both endpoints return the same array of menu item objects, sorted by `units_sold` descending, then item ID ascending. Each item includes `units_sold` alongside its usual item, category, image, tax, and option data. `limit` defaults to 10 and accepts integers from 1 to 50. Only items with sales are returned; an available category with no sales returns `[]`.
+
+`units_sold` is the sum of `order_items.quantity` across completed or delivered orders. Cancelled, pending, soft-deleted, and reward-item quantities do not count. Rankings use each item's current category. Only active, menu-visible items in an active, menu-visible category can be returned. Unknown or unavailable categories return `404`; an invalid limit returns `422`. The public route uses the same 120/min throttle as the guest menu and can return `429`.
+
+Example response:
+
+```json
+[
+  { "id": 12, "name": "Fries", "category_id": 3, "units_sold": 184, "primary_image_url": null },
+  { "id": 19, "name": "Coleslaw", "category_id": 3, "units_sold": 97, "primary_image_url": null }
+]
+```
+
 ### `GET /api/guest/settings/{key}`
 
 Returns one customer-safe setting without requiring Bearer authentication. The response intentionally contains only the setting value; it does not expose the setting id, timestamps, or the full settings collection.
