@@ -22,6 +22,7 @@
                 description: '{{ old('form_action') === 'edit' ? addslashes(old('description', '')) : '' }}',
                 ingredients: @js(old('form_action') === 'edit' ? old('ingredients', '') : ''),
                 allergens: @js(old('form_action') === 'edit' ? old('allergens', '') : ''),
+                ingredient_ids: @js(old('form_action') === 'edit' ? collect(old('ingredient_ids', []))->map(fn ($id) => (int) $id)->all() : []),
                 cost: '{{ old('form_action') === 'edit' ? old('cost', '') : '' }}',
                 category_id: '{{ old('form_action') === 'edit' ? old('category_id', '') : '' }}',
                 media_id: '{{ old('form_action') === 'edit' ? old('media_id', '') : '' }}',
@@ -45,6 +46,7 @@
             optionValuesSaving: false,
             newDependencyOptions: {},
             createOptions: @js(old('form_action') === 'create' ? collect(old('options', []))->map(fn ($optionId) => (int) $optionId)->all() : []),
+            createIngredientIds: @js(old('form_action') === 'create' ? collect(old('ingredient_ids', []))->map(fn ($id) => (int) $id)->all() : []),
             createItem: {
                 name: '',
                 description: '',
@@ -81,6 +83,7 @@
                     active: false
                 };
                 this.createOptions = [];
+                this.createIngredientIds = [];
             },
 
             closeCreate() {
@@ -110,6 +113,7 @@
                     description: item.description || '',
                     ingredients: item.ingredients || '',
                     allergens: item.allergens || '',
+                    ingredient_ids: item.ingredient_ids || [],
                     cost: item.cost || '',
                     category_id: item.category_id || '',
                     media_id: item.media_id || '',
@@ -810,7 +814,7 @@
             role="dialog"
             aria-modal="true"
         >
-            <div class="flex min-h-screen items-end justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="flex min-h-screen items-center justify-center px-4 py-4 text-center">
                 <!-- Backdrop -->
                 <div
                     v-show="createOpen"
@@ -818,16 +822,13 @@
                     @click="closeCreate()"
                 ></div>
 
-                <!-- Centering trick -->
-                <span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true">&#8203;</span>
-
                 <!-- Modal panel - Large Size -->
                 <div
                     v-show="createOpen"
-                    class="relative inline-block w-full max-w-4xl transform overflow-hidden rounded-2xl bg-white text-left align-bottom shadow-xl sm:my-8 sm:align-middle"
+                    class="relative w-full max-w-4xl max-h-[85vh] overflow-hidden rounded-2xl bg-white text-left shadow-xl"
                     @click.stop
                 >
-                <form method="POST" action="{{ route('admin.items.store', array_filter([
+                <form class="flex max-h-[85vh] min-h-0 flex-col" method="POST" action="{{ route('admin.items.store', array_filter([
                     'category_id' => request('category_id'),
                     'search' => request('search'),
                 ], fn ($value) => filled($value))) }}">
@@ -835,7 +836,7 @@
                     <input type="hidden" name="form_action" value="create">
 
                     <!-- Header -->
-                    <div class="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+                    <div class="flex shrink-0 items-center justify-between border-b border-gray-200 px-6 py-4">
                         <h2 class="text-xl font-semibold text-gray-900">Create Item</h2>
                         <button type="button" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors" @click="closeCreate()">
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -845,7 +846,7 @@
                     </div>
 
                     <!-- Body -->
-                    <div class="space-y-6 px-6 py-5 overflow-y-auto">
+                    <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
                         @if(old('form_action') === 'edit' && $errors->any())
                             <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                                 <p class="font-semibold mb-1">Please fix the following:</p>
@@ -1000,6 +1001,19 @@
 
                         <!-- Options Selection -->
                         <div>
+                            <span class="mb-3 block text-sm font-medium text-gray-900">Ingredients</span>
+                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+                                @forelse($ingredientChoices as $ingredientChoice)
+                                    <label class="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="ingredient_ids[]" value="{{ $ingredientChoice->id }}" v-model="createIngredientIds" class="rounded border-gray-300 text-[var(--color-sage)]">{{ $ingredientChoice->displayname }}{{ $ingredientChoice->active ? '' : ' (inactive)' }}</label>
+                                @empty
+                                    <p class="text-sm text-gray-500">No ingredients available.</p>
+                                @endforelse
+                            </div>
+                            @error('ingredient_ids')<p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>@enderror
+                        </div>
+
+                        <!-- Options Selection -->
+                        <div>
                             <label class="mb-3 block text-sm font-medium text-gray-900">Available Options</label>
                             <template v-for="optionId in createOptions" :key="'create_option_input_' + optionId">
                                 <input type="hidden" name="options[]" :value="optionId">
@@ -1038,7 +1052,7 @@
                     </div>
 
                     <!-- Footer -->
-                    <div class="flex justify-end gap-3 border-t border-gray-200 px-6 py-4">
+                    <div class="flex shrink-0 justify-end gap-3 border-t border-gray-200 px-6 py-4">
                         <button type="button" class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-50 transition-colors" @click="closeCreate()">
                             Cancel
                         </button>
@@ -1059,6 +1073,7 @@
         :error-list="editItemErrorList"
         :errors="editItemErrors"
         :item="editItem"
+        :ingredients="@js($ingredientChoices->map(fn ($ingredient) => ['id' => $ingredient->id, 'displayname' => $ingredient->displayname, 'active' => $ingredient->active])->values())"
         :open="editOpen"
         :options="allOptions"
         :show-errors="editItemShowErrors"

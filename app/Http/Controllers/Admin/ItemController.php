@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Ingredient;
 use App\Models\Item;
 use App\Models\ItemOption;
 use App\Models\ItemOptionValue;
@@ -26,6 +27,7 @@ class ItemController extends Controller
             ->withMedia('primary_image')
             ->with([
                 'category',
+                'ingredientRecords',
                 'itemOptions.option.optionValues',
                 'itemOptions.itemOptionValues.parentDependencies.childOption.itemOptionValues.optionValue',
             ])
@@ -54,6 +56,7 @@ class ItemController extends Controller
             ->withQueryString();
 
         $categories = Category::orderBy('name')->get();
+        $ingredientChoices = Ingredient::query()->orderBy('name')->get(['id', 'displayname', 'active']);
         $options = Option::with('optionValues')->orderBy('name')->get();
 
         $allOptions = $options->map(fn ($o) => [
@@ -120,13 +123,15 @@ class ItemController extends Controller
                 $primaryMedia = $item->firstMedia('primary_image');
                 $data = $item->only(['id', 'name', 'description', 'ingredients', 'allergens', 'cost', 'category_id', 'image_path', 'short_code', 'active', 'menu_visible']);
 
+                $data['ingredient_ids'] = $item->ingredientRecords->pluck('id')->all();
+
                 $data['media_id'] = $primaryMedia?->id ?? $item->media_id;
                 $data['primary_media'] = $primaryMedia ? $mediaPresenter->present($primaryMedia) : null;
 
                 return [$item->id => $data];
             });
 
-        return view('admin.items.index', compact('items', 'categories', 'options', 'allOptions', 'itemsData', 'itemEditData'));
+        return view('admin.items.index', compact('items', 'categories', 'ingredientChoices', 'options', 'allOptions', 'itemsData', 'itemEditData'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -142,23 +147,28 @@ class ItemController extends Controller
             'active' => 'nullable',
             'options' => 'nullable|array',
             'options.*' => 'integer|exists:options,id',
+            'ingredient_ids' => 'sometimes|array',
+            'ingredient_ids.*' => 'integer|distinct|exists:ingredients,id',
         ]);
 
         $validated['active'] = $request->has('active');
 
-        $item = Item::create($validated);
-        $this->syncPrimaryImage($item, $request);
+        DB::transaction(function () use ($validated, $request) {
+            $item = Item::create($validated);
+            $item->ingredientRecords()->sync($validated['ingredient_ids'] ?? []);
+            $this->syncPrimaryImage($item, $request);
 
-        // Attach options to item if provided
-        if (! empty($request->input('options'))) {
-            foreach (array_values($request->input('options')) as $index => $optionId) {
-                $item->itemOptions()->create([
-                    'option_id' => $optionId,
-                    'sort_order' => $index + 1,
-                    'required' => false,
-                ]);
+            // Attach options to item if provided
+            if (! empty($request->input('options'))) {
+                foreach (array_values($request->input('options')) as $index => $optionId) {
+                    $item->itemOptions()->create([
+                        'option_id' => $optionId,
+                        'sort_order' => $index + 1,
+                        'required' => false,
+                    ]);
+                }
             }
-        }
+        });
 
         return $this->redirectToItemsIndex($request)
             ->with('success', 'Item created successfully.');
@@ -181,6 +191,8 @@ class ItemController extends Controller
                 'menu_visible' => 'nullable',
                 'options' => 'nullable|array',
                 'options.*' => 'integer|exists:options,id',
+                'ingredient_ids' => 'sometimes|array',
+                'ingredient_ids.*' => 'integer|distinct|exists:ingredients,id',
             ]);
 
             if ($validator->fails()) {
@@ -197,10 +209,12 @@ class ItemController extends Controller
             $validated['active'] = $request->has('active');
             $validated['menu_visible'] = $request->has('menu_visible');
 
-            $item->update($validated);
-            $this->syncPrimaryImage($item, $request);
-
-            $this->syncItemOptions($item, (array) $request->input('options', []));
+            DB::transaction(function () use ($item, $validated, $request) {
+                $item->update($validated);
+                $item->ingredientRecords()->sync($validated['ingredient_ids'] ?? []);
+                $this->syncPrimaryImage($item, $request);
+                $this->syncItemOptions($item, (array) $request->input('options', []));
+            });
             // dd($item, "item should be saved");
 
             return $this->redirectToItemsIndex($request)

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasPrimaryImageMedia;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -58,6 +59,29 @@ class Item extends Model
     public function branches(): BelongsToMany
     {
         return $this->belongsToMany(Branch::class, 'branch_items');
+    }
+
+    // The items table also has legacy free-text ingredients and allergens columns.
+    // Use ingredientRecords for property access and ingredients() for relation queries.
+    public function ingredientRecords(): BelongsToMany
+    {
+        return $this->belongsToMany(Ingredient::class, 'item_ingredient');
+    }
+
+    public function ingredients(): BelongsToMany
+    {
+        return $this->ingredientRecords();
+    }
+
+    public function relatedAllergens(): Builder
+    {
+        return Allergen::query()->whereHas('ingredients.items', fn (Builder $query) => $query->whereKey($this->getKey()));
+    }
+
+    // Method access returns the derived records; the allergens property remains legacy text.
+    public function allergens(): Builder
+    {
+        return $this->relatedAllergens();
     }
 
     public function orderItems(): HasMany

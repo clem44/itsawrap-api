@@ -8,23 +8,21 @@
             role="dialog"
             aria-modal="true"
         >
-            <div class="flex min-h-screen items-end justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="flex min-h-screen items-center justify-center px-4 py-4 text-center">
                 <div v-show="open" class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="close"></div>
-
-                <span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true">&#8203;</span>
 
                 <div
                     v-show="open"
-                    class="relative inline-block w-full max-w-4xl transform overflow-hidden rounded-2xl bg-white text-left align-bottom shadow-xl sm:my-8 sm:align-middle"
+                    class="relative w-full max-w-4xl max-h-[85vh] overflow-hidden rounded-2xl bg-white text-left shadow-xl"
                     @click.stop
                 >
-                    <form method="POST" :action="action">
+                    <form class="flex max-h-[85vh] min-h-0 flex-col" method="POST" :action="action">
                         <input type="hidden" name="_token" :value="csrfToken">
                         <input type="hidden" name="_method" value="PUT">
                         <input type="hidden" name="form_action" value="edit">
                         <input type="hidden" name="edit_id" :value="item.id">
 
-                        <div class="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+                        <div class="flex shrink-0 items-center justify-between border-b border-gray-200 px-6 py-4">
                             <h2 class="text-xl font-semibold text-gray-900">Edit Item</h2>
                             <button type="button" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors" @click="close">
                                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -33,7 +31,7 @@
                             </button>
                         </div>
 
-                        <div class="space-y-6 px-6 py-5 overflow-y-auto">
+                        <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
                             <div v-if="showErrors && errorList.length" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                                 <p class="font-semibold mb-1">Please fix the following:</p>
                                 <ul class="list-disc pl-5 space-y-1">
@@ -113,6 +111,18 @@
                                     <p class="mt-1.5 text-xs text-gray-500">Include cross-contact warnings when relevant.</p>
                                     <p v-for="error in fieldErrors('allergens')" :key="error" class="mt-1.5 text-sm text-red-600" v-text="error"></p>
                                 </div>
+                            </div>
+
+                            <div>
+                                <span class="mb-3 block text-sm font-medium text-gray-900">Assigned ingredients</span>
+                                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+                                    <label v-for="ingredient in ingredients" :key="ingredient.id" class="flex items-center gap-2 text-sm text-gray-700">
+                                        <input type="checkbox" name="ingredient_ids[]" :value="ingredient.id" v-model="item.ingredient_ids" class="rounded border-gray-300 text-[var(--color-sage)]">
+                                        <span>{{ ingredient.displayname }}{{ ingredient.active ? '' : ' (inactive)' }}</span>
+                                    </label>
+                                    <p v-if="!ingredients.length" class="text-sm text-gray-500">No ingredients available.</p>
+                                </div>
+                                <p v-for="error in fieldErrors('ingredient_ids')" :key="error" class="mt-1.5 text-sm text-red-600" v-text="error"></p>
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -237,7 +247,7 @@
                             </div>
                         </div>
 
-                        <div class="flex justify-end gap-3 border-t border-gray-200 px-6 py-4">
+                        <div class="flex shrink-0 justify-end gap-3 border-t border-gray-200 px-6 py-4">
                             <button type="button" class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-50 transition-colors" @click="close">
                                 Cancel
                             </button>
@@ -262,6 +272,10 @@ export default {
             required: true,
         },
         categories: {
+            type: Array,
+            default: () => [],
+        },
+        ingredients: {
             type: Array,
             default: () => [],
         },

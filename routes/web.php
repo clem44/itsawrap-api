@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ApiDocsController;
+use App\Http\Controllers\Admin\AllergenController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\BundleController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Admin\DeliveryWindowController;
 use App\Http\Controllers\Admin\DownloadController;
 use App\Http\Controllers\Admin\HeroSliderController;
 use App\Http\Controllers\Admin\ItemController;
+use App\Http\Controllers\Admin\IngredientController;
 use App\Http\Controllers\Admin\MediaLibraryController;
 use App\Http\Controllers\Admin\MealDealController;
 use App\Http\Controllers\Admin\OrderController;
@@ -73,6 +75,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Statuses management
         Route::resource('statuses', StatusController::class, ['only' => ['index', 'store', 'update', 'destroy']]);
+        Route::resource('ingredients', IngredientController::class, ['only' => ['index', 'store', 'update', 'destroy']]);
+        Route::resource('allergens', AllergenController::class, ['only' => ['index', 'store', 'update', 'destroy']]);
 
         // Sessions management
         Route::post('/sessions/{session}/close', [CashSessionController::class, 'close'])->name('sessions.close');

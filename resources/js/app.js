@@ -11,24 +11,9 @@ import EditItemModal from './components/admin/EditItemModal.vue';
 import EditOptionValueModal from './components/admin/EditOptionValueModal.vue';
 import UserForm from './components/admin/users/UserForm.vue';
 import AdminTomSelect from './components/admin/AdminTomSelect.vue';
+import { splitPageManager } from './admin/split-page-manager.js';
 
 window.flatpickr = flatpickr;
-
-function splitPageManager(manager) {
-    const data = {};
-    const methods = {};
-
-    Object.entries(manager || {}).forEach(([key, value]) => {
-        if (typeof value === 'function') {
-            methods[key] = value;
-            return;
-        }
-
-        data[key] = value;
-    });
-
-    return { data, methods };
-}
 
 function prepareRuntimeDomTemplate(root) {
     root.querySelectorAll('[v-text]').forEach((element) => {
@@ -67,6 +52,8 @@ function mountAdminApp() {
                 localStorage.setItem('adminSidebarCollapsed', JSON.stringify(value));
             },
         },
+
+        computed: pageManager.computed,
 
         mounted() {
             this.initDatepickers?.();

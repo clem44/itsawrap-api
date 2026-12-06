@@ -3,6 +3,8 @@
         'admin.categories.*',
         'admin.orders.*',
         'admin.statuses.*',
+        'admin.ingredients.*',
+        'admin.allergens.*',
         'admin.sessions.*',
         'admin.tips.*',
         'admin.payments.*',
@@ -73,6 +75,8 @@
                         <div class="sidebar-submenu" v-show="dataMenuOpen && !sidebarCollapsed" v-cloak>
                             <a href="{{ route('admin.orders.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}"><span class="sidebar-label">Orders</span></a>
                             <a href="{{ route('admin.statuses.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.statuses.*') ? 'active' : '' }}"><span class="sidebar-label">Statuses</span></a>
+                            <a href="{{ route('admin.ingredients.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.ingredients.*') ? 'active' : '' }}"><span class="sidebar-label">Ingredients</span></a>
+                            <a href="{{ route('admin.allergens.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.allergens.*') ? 'active' : '' }}"><span class="sidebar-label">Allergens</span></a>
                             <a href="{{ route('admin.sessions.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.sessions.*') ? 'active' : '' }}"><span class="sidebar-label">Sessions</span></a>
                             <a href="{{ route('admin.customers.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.customers.*') ? 'active' : '' }}"><span class="sidebar-label">Customers</span></a>
                             <a href="{{ route('admin.tips.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.tips.*') ? 'active' : '' }}"><span class="sidebar-label">Tips</span></a>
@@ -189,6 +193,8 @@
                         <div class="sidebar-submenu" v-show="dataMenuOpen" v-cloak>
                             <a href="{{ route('admin.orders.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">Orders</a>
                             <a href="{{ route('admin.statuses.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.statuses.*') ? 'active' : '' }}">Statuses</a>
+                            <a href="{{ route('admin.ingredients.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.ingredients.*') ? 'active' : '' }}">Ingredients</a>
+                            <a href="{{ route('admin.allergens.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.allergens.*') ? 'active' : '' }}">Allergens</a>
                             <a href="{{ route('admin.sessions.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.sessions.*') ? 'active' : '' }}">Sessions</a>
                             <a href="{{ route('admin.customers.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.customers.*') ? 'active' : '' }}">Customers</a>
                             <a href="{{ route('admin.tips.index') }}" class="sidebar-submenu-link {{ request()->routeIs('admin.tips.*') ? 'active' : '' }}">Tips</a>
