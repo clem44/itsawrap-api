@@ -40,12 +40,14 @@ class CustomerOrderRewardRedemptionTest extends TestCase
         $this->postJson('/api/me/orders', $this->orderPayload($wrap, $chicken, $program, $branchId))
             ->assertCreated();
 
-        $orderItem = Order::query()->latest('id')->first()->orderItems()->first();
+        $order = Order::query()->latest('id')->first();
+        $orderItem = $order->orderItems()->first();
 
         $this->assertTrue((bool) $orderItem->is_reward_item);
         $this->assertSame(12.0, (float) $orderItem->reward_discount_amount);
         $this->assertSame(0.0, $orderItem->lineTotal());
         $this->assertSame(12.0, $orderItem->undiscountedLineTotal());
+        $this->assertTrue((bool) $order->is_reward, 'Order.is_reward should be set when one of its lines redeems a reward');
     }
 
     public function test_redeeming_spends_the_customers_balance(): void
@@ -131,10 +133,12 @@ class CustomerOrderRewardRedemptionTest extends TestCase
             ]],
         ])->assertCreated();
 
-        $orderItem = Order::query()->latest('id')->first()->orderItems()->first();
+        $order = Order::query()->latest('id')->first();
+        $orderItem = $order->orderItems()->first();
 
         $this->assertFalse((bool) $orderItem->is_reward_item);
         $this->assertSame(12.0, $orderItem->lineTotal());
+        $this->assertFalse((bool) $order->is_reward);
     }
 
     /**

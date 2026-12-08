@@ -140,6 +140,9 @@ class OrderCreationService
                     'comments' => $validated['comments'] ?? null,
                     'placed_at' => now(),
                     'is_delivery' => $validated['is_delivery'],
+                    // Flipped true, if at all, by RewardService::redeemReward()
+                    // below — set from the actual act of redeeming rather
+                    // than guessed from the request here.
                     'is_reward' => false,
                     'session_id' => $sessionId,
                     'source' => $source,

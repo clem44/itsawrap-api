@@ -190,6 +190,16 @@ class RewardService
 
             $this->rebuildAccount($order->customer_id, $program);
 
+            // The single place a successful redemption is known to have
+            // happened — both OrderCreationService (a reward line in a
+            // brand-new order) and OrderRewardController (a reward added to
+            // an existing POS order) call through here, so flagging the
+            // order here instead of in each caller means Order.is_reward can
+            // never drift from whether a redemption actually went through.
+            if (! $order->is_reward) {
+                $order->update(['is_reward' => true]);
+            }
+
             return $entry;
         });
     }
