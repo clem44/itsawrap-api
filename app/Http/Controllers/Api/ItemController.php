@@ -20,7 +20,7 @@ class ItemController extends Controller
     #[OA\Get(
         path: '/items',
         summary: 'List all items',
-        description: 'Get all items with optional filtering by category and active status',
+        description: 'Available to any Sanctum-authenticated role. Get all items with structured ingredients and optional filtering by category and active status.',
         tags: ['Items'],
         security: [['bearerAuth' => []]],
         parameters: [
@@ -129,7 +129,7 @@ class ItemController extends Controller
     #[OA\Get(
         path: '/items/{id}',
         summary: 'Get an item',
-        description: 'Get a single item with its relationships',
+        description: 'Available to any Sanctum-authenticated role. Get a single item with its relationships and structured ingredients.',
         tags: ['Items'],
         security: [['bearerAuth' => []]],
         parameters: [

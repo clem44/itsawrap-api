@@ -3365,7 +3365,7 @@
                     "Items"
                 ],
                 "summary": "List all items",
-                "description": "Get all items with optional filtering by category and active status",
+                "description": "Available to any Sanctum-authenticated role. Get all items with structured ingredients and optional filtering by category and active status.",
                 "operationId": "1ce86fb166d24e47d4923801b137ef2a",
                 "parameters": [
                     {
@@ -3508,7 +3508,7 @@
                     "Items"
                 ],
                 "summary": "Get an item",
-                "description": "Get a single item with its relationships",
+                "description": "Available to any Sanctum-authenticated role. Get a single item with its relationships and structured ingredients.",
                 "operationId": "07b281b7f44ef98d4983434f2a810753",
                 "parameters": [
                     {

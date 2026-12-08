@@ -86,6 +86,29 @@ class IngredientAllergenApiTest extends TestCase
             ->assertJsonPath('ingredients_text', 'Cheese (legacy text)');
     }
 
+    public function test_customer_can_read_items_with_ingredients_but_cannot_mutate_them(): void
+    {
+        $milk = Allergen::query()->create(['name' => 'milk', 'displayname' => 'Milk', 'active' => true]);
+        $cheese = Ingredient::query()->create(['name' => 'cheese', 'displayname' => 'Cheese', 'active' => true]);
+        $cheese->allergens()->attach($milk);
+        $item = Item::query()->create(['name' => 'Cheese Wrap', 'cost' => 9, 'active' => true]);
+        $item->ingredients()->attach($cheese);
+
+        $this->getJson('/api/items')->assertUnauthorized();
+        $this->getJson('/api/items/'.$item->id)->assertUnauthorized();
+
+        Sanctum::actingAs($this->customer());
+
+        $this->getJson('/api/items')->assertOk()
+            ->assertJsonPath('0.ingredients.0.id', $cheese->id)
+            ->assertJsonPath('0.ingredients.0.allergens.0.id', $milk->id);
+        $this->getJson('/api/items/'.$item->id)->assertOk()
+            ->assertJsonPath('ingredients.0.displayname', 'Cheese');
+
+        $this->postJson('/api/items', ['name' => 'Customer Item'])->assertForbidden();
+        $this->putJson('/api/items/'.$item->id, ['name' => 'Changed'])->assertForbidden();
+    }
+
     private function customer(): User
     {
         return $this->user(3, 'ingredients-customer');

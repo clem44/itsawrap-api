@@ -13,6 +13,8 @@ Generated for the Laravel app at the repository root. Use this as a high-signal 
 - Staff routes require `auth:sanctum` plus `staff` middleware.
 - Delivery workflow routes under `/api/driver/*`, `GET /api/delivery-windows/today`, and `GET /api/delivery-windows/{deliveryWindow}/orders` require `auth:sanctum` plus `staff-or-driver` middleware. The `/api/driver/*` prefix is retained for existing mobile clients. Staff and drivers can also read `/api/statuses`.
 - Customer self-service routes under `/api/me/*` require `auth:sanctum` plus `customer` middleware.
+- Ingredient and allergen reads under `/api/ingredients*` and `/api/allergens*` require `auth:sanctum` but accept any authenticated role. Their `/api/guest/*` counterparts are public.
+- `GET /api/items` and `GET /api/items/{item}` accept any authenticated role; item mutations still require `staff` middleware.
 
 ## Media Object Convention
 
@@ -108,6 +110,43 @@ Returns active storefront menu data: categories, items, options, option values, 
 
 Category objects include the boolean `menu_visibility` field. The endpoint returns the field as stored; menu clients should use it to decide whether to display a category.
 
+### Ingredients and allergens
+
+Public, read-only routes:
+
+- `GET /api/guest/ingredients`
+- `GET /api/guest/ingredients/{ingredient}`
+- `GET /api/guest/allergens`
+- `GET /api/guest/allergens/{allergen}`
+
+These list endpoints return arrays ordered by `name`; detail endpoints return one object by numeric ID. Public routes return only active records. An ingredient's nested `allergens` array also contains only active allergens on these routes. An unknown or inactive detail record returns `404`. The routes use the guest menu's 120 requests/minute throttle and can return `429`.
+
+Sanctum-authenticated versions, available to every authenticated role:
+
+- `GET /api/ingredients`
+- `GET /api/ingredients/{ingredient}`
+- `GET /api/allergens`
+- `GET /api/allergens/{allergen}`
+
+Authenticated reads include active and inactive records, including inactive allergens nested under ingredients. Missing Bearer auth returns `401`; an unknown ID returns `404`. These routes do not create, update, or delete records.
+
+Ingredient response example:
+
+```json
+{
+  "id": 7,
+  "name": "cheese",
+  "displayname": "Cheese",
+  "description": "Cheddar cheese",
+  "active": true,
+  "allergens": [
+    { "id": 2, "name": "milk", "displayname": "Milk", "description": "Dairy allergen", "active": true }
+  ]
+}
+```
+
+Allergen responses contain `id`, `name`, `displayname`, `description`, and `active`; they do not nest ingredients. Collection endpoints return `[]` when no records match.
+
 ### Popular items by category
 
 - Public: `GET /api/guest/categories/{category}/popular-items?limit=10`
@@ -116,6 +155,8 @@ Category objects include the boolean `menu_visibility` field. The endpoint retur
 Both endpoints return the same array of menu item objects, sorted by `units_sold` descending, then item ID ascending. Each item includes `units_sold` alongside its usual item, category, image, tax, and option data. `limit` defaults to 10 and accepts integers from 1 to 50. Only items with sales are returned; an available category with no sales returns `[]`.
 
 `units_sold` is the sum of `order_items.quantity` across completed or delivered orders. Cancelled, pending, soft-deleted, and reward-item quantities do not count. Rankings use each item's current category. Only active, menu-visible items in an active, menu-visible category can be returned. Unknown or unavailable categories return `404`; an invalid limit returns `422`. The public route uses the same 120/min throttle as the guest menu and can return `429`.
+
+Each returned item also includes the structured `ingredients` array described under Items below.
 
 Example response:
 
@@ -536,7 +577,7 @@ Customer order request is similar to guest order but identity is resolved from t
 
 ## Staff Catalog Endpoints
 
-Require staff token.
+Require a staff token except for the two item GET routes, which accept any Sanctum-authenticated role.
 
 ### Categories
 
@@ -563,9 +604,9 @@ Create/update request:
 
 ### Items
 
-- `GET /api/items?category_id=1&active=true`
+- `GET /api/items?category_id=1&active=true` — any authenticated role
 - `POST /api/items`
-- `GET /api/items/{item}`
+- `GET /api/items/{item}` — any authenticated role
 - `PUT|PATCH /api/items/{item}`
 - `DELETE /api/items/{item}`
 - `POST /api/items/{item}/options`
@@ -587,6 +628,32 @@ Create/update request:
 ```
 
 `media_id` attaches the selected media as item `primary_image`.
+
+The item GET routes return all items unless the list's optional `category_id` or `active` filter is supplied. They require a Bearer token but do not require the `staff` role. Create, update, delete, and option sync remain staff-only.
+
+Item read responses from `GET /api/items`, `GET /api/items/{item}`, `GET /api/guest/menu`, and the guest/authenticated popular-items routes include an `ingredients` array. Each assigned ingredient contains its allergen objects. These item reads include assigned ingredients and their allergens regardless of each record's `active` value. The array is `[]` when an item has no assigned ingredients. `ingredients_text` preserves the older free-text `items.ingredients` column; the legacy free-text `allergens` field remains separate. Item create/update responses still use the original item shape.
+
+Example item read fields:
+
+```json
+{
+  "id": 12,
+  "name": "Cheese Wrap",
+  "ingredients_text": "Cheese, tortilla",
+  "ingredients": [
+    {
+      "id": 7,
+      "name": "cheese",
+      "displayname": "Cheese",
+      "description": "Cheddar cheese",
+      "active": true,
+      "allergens": [
+        { "id": 2, "name": "milk", "displayname": "Milk", "description": "Dairy allergen", "active": true }
+      ]
+    }
+  ]
+}
+```
 
 ### Sync item options
 
@@ -1182,11 +1249,14 @@ Fields:
 - `id`
 - `name`
 - `description`
+- `ingredients` legacy free-text database column; item read responses expose it as `ingredients_text`
+- `allergens` legacy free-text database column
 - `cost`
 - `category_id`
 - `media_id` legacy column may exist
 - `stock_id`
 - `active`
+- `menu_visible`
 - `image_path`
 - `short_code`
 
@@ -1194,12 +1264,21 @@ Relationships:
 
 - `category`
 - `itemOptions`
+- `ingredientRecords` / `ingredients()` via `item_ingredient`
 - `taxes`
 - `branches`
 - `orderItems`
 - media via Plank Mediable
 
-API response includes `primary_image_url`, `primary_media`, category, taxes, and configured options depending on endpoint.
+Item read responses include structured `ingredients` with nested allergens, plus `ingredients_text`, `primary_image_url`, `primary_media`, category, taxes, and configured options depending on endpoint. The `ingredientRecords` relationship is not emitted as a separate JSON key. In Eloquent code, use `$item->ingredientRecords` for loaded records or `$item->ingredients()` for the relationship query; `$item->ingredients` is the legacy text attribute.
+
+### `Ingredient`
+
+Fields: `id`, `name`, `displayname`, nullable `description`, boolean `active`, and timestamps. `name` is unique. The model belongs to many `Item` records through `item_ingredient` and to many `Allergen` records through `ingredient_allergen`. API ingredient objects include an `allergens` array.
+
+### `Allergen`
+
+Fields: `id`, `name`, `displayname`, nullable `description`, boolean `active`, and timestamps. `name` is unique. The model belongs to many `Ingredient` records through `ingredient_allergen`. API allergen objects contain the five identity/display fields shown above, without a reverse ingredient list.
 
 ### `Option`
 

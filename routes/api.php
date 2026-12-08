@@ -77,6 +77,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/ingredients/{ingredient}', [IngredientController::class, 'show']);
     Route::get('/allergens', [AllergenController::class, 'index']);
     Route::get('/allergens/{allergen}', [AllergenController::class, 'show']);
+    Route::get('/items', [ItemController::class, 'index']);
+    Route::get('/items/{item}', [ItemController::class, 'show']);
     Route::get('/categories/{category}/popular-items', PopularCategoryItemsController::class);
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store']);
     Route::delete('/push-subscriptions/{pushSubscription}', [PushSubscriptionController::class, 'destroy']);
@@ -126,7 +128,7 @@ Route::middleware(['auth:sanctum', 'staff'])->group(function () {
     Route::apiResource('users', UserController::class);
     Route::apiResource('categories', CategoryController::class);
     Route::post('/items/{item}/options', [ItemController::class, 'syncOptions']);
-    Route::apiResource('items', ItemController::class);
+    Route::apiResource('items', ItemController::class)->except(['index', 'show']);
     Route::get('/bundles', [BundleController::class, 'index']);
     Route::apiResource('options', OptionController::class);
     Route::apiResource('option-values', OptionValueController::class);
