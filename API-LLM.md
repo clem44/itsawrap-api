@@ -960,6 +960,20 @@ Referral reward redemption:
 }
 ```
 
+For a newly referred customer's reward, use `welcome_reward_id` instead of `referral_program_id`:
+
+```json
+{
+  "welcome_reward_id": 2,
+  "item_id": 10,
+  "quantity": 1
+}
+```
+
+The welcome reward ID is returned in `referral_welcome_rewards` by `GET /api/me/rewards` and `GET /api/customers/{customer}/rewards`. Each entry includes its eligible `category` or exact `item`, granted `quantity`, `redeemed_quantity`, and `rewards_available`. A new customer receives this reward when registering with a valid referral code if the active referral program has a new customer reward configured in Admin → Rewards. Reversing the referral revokes any unredeemed welcome reward. Referrer rewards continue to use `referral_program_id`.
+
+Authenticated customer web checkout (`POST /api/me/orders`) can redeem the welcome reward on an item line by setting `is_reward_item: true` and `welcome_reward_id` to the entry ID. The reward must belong to that customer and match the selected item or category; an invalid or already-spent reward rejects the whole order.
+
 ### Order items
 
 - `GET /api/order-items`

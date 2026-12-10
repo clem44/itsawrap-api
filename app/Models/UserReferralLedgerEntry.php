@@ -15,6 +15,8 @@ class UserReferralLedgerEntry extends Model
 
     public const TYPE_REDEEMED = 'redeemed';
 
+    public const TYPE_WELCOME_REDEEMED = 'welcome_redeemed';
+
     public const TYPE_REVERSED = 'reversed';
 
     public const TYPE_ADJUSTED = 'adjusted';

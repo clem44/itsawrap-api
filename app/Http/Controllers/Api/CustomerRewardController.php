@@ -76,6 +76,7 @@ class CustomerRewardController extends Controller
     {
         $purchaseSummary = $rewards->summaryForCustomer($customer);
         $referralSummary = $user !== null ? $referrals->summaryForUser($user) : null;
+        $welcomeRewards = $user !== null ? $referrals->welcomeRewardsForUser($user) : [];
         $purchaseRewardsAvailable = collect($purchaseSummary['programs'] ?? [])->sum('rewards_available');
 
         return $purchaseSummary + [
@@ -83,7 +84,8 @@ class CustomerRewardController extends Controller
                 'programs' => $purchaseSummary['programs'] ?? [],
             ],
             'referral_loyalty' => $referralSummary,
-            'total_rewards_available' => $purchaseRewardsAvailable + (int) ($referralSummary['rewards_available'] ?? 0),
+            'referral_welcome_rewards' => $welcomeRewards,
+            'total_rewards_available' => $purchaseRewardsAvailable + (int) ($referralSummary['rewards_available'] ?? 0) + collect($welcomeRewards)->sum('rewards_available'),
         ];
     }
 }

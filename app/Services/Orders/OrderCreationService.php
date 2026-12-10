@@ -5,10 +5,12 @@ namespace App\Services\Orders;
 use App\Models\CashSession;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\ReferralWelcomeReward;
 use App\Models\RewardProgram;
 use App\Models\Status;
 use App\Services\Delivery\DeliveryScheduler;
 use App\Services\Push\PosPushNotifier;
+use App\Services\Referrals\ReferralService;
 use App\Services\Rewards\RewardService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +28,7 @@ class OrderCreationService
         private readonly BundleOrderExpander $bundleOrderExpander,
         private readonly MealDealSelectionService $mealDealSelections,
         private readonly RewardService $rewards,
+        private readonly ReferralService $referrals,
     ) {}
 
     /**
@@ -140,9 +143,7 @@ class OrderCreationService
                     'comments' => $validated['comments'] ?? null,
                     'placed_at' => now(),
                     'is_delivery' => $validated['is_delivery'],
-                    // Flipped true, if at all, by RewardService::redeemReward()
-                    // below — set from the actual act of redeeming rather
-                    // than guessed from the request here.
+                    // Set by the reward service when a redemption succeeds.
                     'is_reward' => false,
                     'session_id' => $sessionId,
                     'source' => $source,
@@ -222,16 +223,25 @@ class OrderCreationService
     /**
      * Spend a customer reward on the line the client marked, if it marked one.
      *
-     * RewardService does the checking that matters — that the item is in the
-     * programme's reward category and that the customer actually has a reward
-     * to spend — and throws a validation error if not, which rolls the whole
-     * order back rather than letting a free item through unpaid for.
+     * The matching reward service checks ownership, item eligibility, and
+     * available balance. A validation error rolls the whole order back.
      *
      * @param  array<string, mixed>  $itemData
      */
     private function redeemRewardOnItem(Order $order, OrderItem $orderItem, array $itemData): void
     {
         if (! filter_var($itemData['is_reward_item'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            return;
+        }
+
+        if (isset($itemData['welcome_reward_id'], $itemData['reward_program_id'])) {
+            throw ValidationException::withMessages(['items' => 'Choose one reward for each item.']);
+        }
+
+        if (isset($itemData['welcome_reward_id'])) {
+            $welcomeReward = ReferralWelcomeReward::query()->findOrFail($itemData['welcome_reward_id']);
+            $this->referrals->redeemWelcomeReward($order, $orderItem->refresh(), $welcomeReward);
+
             return;
         }
 

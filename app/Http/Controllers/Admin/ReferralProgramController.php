@@ -74,11 +74,14 @@ class ReferralProgramController extends Controller
      */
     private function validateProgram(Request $request): array
     {
-        return $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'required_referrals' => 'required|integer|min:1',
             'reward_category_id' => 'required|exists:categories,id',
             'reward_quantity' => 'required|integer|min:1',
+            'new_user_reward_category_id' => ['nullable', 'exists:categories,id', Rule::prohibitedIf($request->filled('new_user_reward_item_id'))],
+            'new_user_reward_item_id' => ['nullable', 'exists:items,id', Rule::prohibitedIf($request->filled('new_user_reward_category_id'))],
+            'new_user_reward_quantity' => 'nullable|integer|min:1',
             'starts_at' => 'nullable|date',
             'ends_at' => [
                 'nullable',
@@ -86,6 +89,12 @@ class ReferralProgramController extends Controller
                 Rule::when($request->filled('starts_at'), 'after:starts_at'),
             ],
         ]);
+
+        $validated['new_user_reward_category_id'] = $validated['new_user_reward_category_id'] ?? null;
+        $validated['new_user_reward_item_id'] = $validated['new_user_reward_item_id'] ?? null;
+        $validated['new_user_reward_quantity'] = $validated['new_user_reward_quantity'] ?? 1;
+
+        return $validated;
     }
 
     /**

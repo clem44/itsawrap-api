@@ -5,6 +5,7 @@ namespace App\Services\Referrals;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ReferralProgram;
+use App\Models\ReferralWelcomeReward;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\UserReferral;
@@ -95,6 +96,17 @@ class ReferralService
                 ],
             ]);
 
+            if ($program->new_user_reward_category_id !== null || $program->new_user_reward_item_id !== null) {
+                ReferralWelcomeReward::query()->create([
+                    'user_referral_id' => $referral->id,
+                    'user_id' => $referredUser->id,
+                    'referral_program_id' => $program->id,
+                    'category_id' => $program->new_user_reward_category_id,
+                    'item_id' => $program->new_user_reward_item_id,
+                    'quantity' => $program->new_user_reward_quantity,
+                ]);
+            }
+
             $this->rebuildAccount($code->user_id, $program);
 
             return $referral;
@@ -160,7 +172,68 @@ class ReferralService
                 'price' => 0,
             ]);
 
+            if (! $order->is_reward) {
+                $order->update(['is_reward' => true]);
+            }
+
             $this->rebuildAccount($user->id, $program);
+
+            return $entry;
+        });
+    }
+
+    public function redeemWelcomeReward(Order $order, OrderItem $orderItem, ReferralWelcomeReward $welcomeReward, ?User $actor = null): UserReferralLedgerEntry
+    {
+        if (! $this->rewardsEnabled()) {
+            throw ValidationException::withMessages(['welcome_reward_id' => 'Rewards are currently disabled.']);
+        }
+
+        return DB::transaction(function () use ($order, $orderItem, $welcomeReward, $actor) {
+            $welcomeReward = ReferralWelcomeReward::query()->lockForUpdate()->findOrFail($welcomeReward->id);
+            $order->loadMissing('customer.user');
+            $user = $order->customer?->user;
+            $orderItem->loadMissing('item');
+            $quantity = max(1, $orderItem->quantity);
+
+            if ($user === null || (int) $user->id !== (int) $welcomeReward->user_id || $welcomeReward->revoked_at !== null) {
+                throw ValidationException::withMessages(['welcome_reward_id' => 'This reward is not available to this customer.']);
+            }
+
+            if (($welcomeReward->item_id !== null && (int) $orderItem->item_id !== (int) $welcomeReward->item_id)
+                || ($welcomeReward->category_id !== null && (int) $orderItem->item?->category_id !== (int) $welcomeReward->category_id)) {
+                throw ValidationException::withMessages(['item_id' => 'This item is not eligible for the selected welcome reward.']);
+            }
+
+            if ($welcomeReward->redeemed_quantity + $quantity > $welcomeReward->quantity) {
+                throw ValidationException::withMessages(['quantity' => 'This customer does not have enough welcome rewards available.']);
+            }
+
+            $entry = UserReferralLedgerEntry::query()->create([
+                'user_id' => $user->id,
+                'referral_program_id' => $welcomeReward->referral_program_id,
+                'user_referral_id' => $welcomeReward->user_referral_id,
+                'order_id' => $order->id,
+                'order_item_id' => $orderItem->id,
+                'type' => UserReferralLedgerEntry::TYPE_WELCOME_REDEEMED,
+                'progress_delta' => 0,
+                'rewards_delta' => -$quantity,
+                'reason' => 'welcome_reward_redemption',
+                'metadata' => ['welcome_reward_id' => $welcomeReward->id, 'item_id' => $orderItem->item_id, 'quantity' => $quantity],
+                'created_by_user_id' => $actor?->id,
+            ]);
+
+            $welcomeReward->increment('redeemed_quantity', $quantity);
+            $orderItem->update([
+                'is_reward_item' => true,
+                'referral_program_id' => $welcomeReward->referral_program_id,
+                'referral_ledger_entry_id' => $entry->id,
+                'reward_discount_amount' => $orderItem->reward_discount_amount ?? $orderItem->undiscountedLineTotal(),
+                'price' => 0,
+            ]);
+
+            if (! $order->is_reward) {
+                $order->update(['is_reward' => true]);
+            }
 
             return $entry;
         });
@@ -205,8 +278,14 @@ class ReferralService
                 'reversal_reason' => $reason,
             ]);
 
+            ReferralWelcomeReward::query()
+                ->where('user_referral_id', $referral->id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
+
             $entries = UserReferralLedgerEntry::query()
                 ->where('user_referral_id', $referral->id)
+                ->where('type', UserReferralLedgerEntry::TYPE_QUALIFIED_REFERRAL)
                 ->whereDoesntHave('reversal')
                 ->get();
             $reversalEntries = collect();
@@ -269,6 +348,27 @@ class ReferralService
             'lifetime_rewards_earned' => $account->lifetime_rewards_earned,
             'lifetime_rewards_redeemed' => $account->lifetime_rewards_redeemed,
         ];
+    }
+
+    public function welcomeRewardsForUser(User $user): array
+    {
+        return ReferralWelcomeReward::query()
+            ->where('user_id', $user->id)
+            ->whereNull('revoked_at')
+            ->with(['category:id,name', 'item:id,name', 'referralProgram:id,name'])
+            ->orderBy('id')
+            ->get()
+            ->map(fn (ReferralWelcomeReward $reward) => [
+                'id' => $reward->id,
+                'program_id' => $reward->referral_program_id,
+                'program_name' => $reward->referralProgram?->name,
+                'category' => $reward->category?->only(['id', 'name']),
+                'item' => $reward->item?->only(['id', 'name']),
+                'quantity' => $reward->quantity,
+                'redeemed_quantity' => $reward->redeemed_quantity,
+                'rewards_available' => max(0, $reward->quantity - $reward->redeemed_quantity),
+            ])
+            ->all();
     }
 
     /**

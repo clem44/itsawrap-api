@@ -83,6 +83,9 @@ class CustomerOrderController extends Controller
                                 new OA\Property(property: 'item_id', type: 'integer', example: 1),
                                 new OA\Property(property: 'price', type: 'number', example: 12.50),
                                 new OA\Property(property: 'quantity', type: 'integer', example: 1),
+                                new OA\Property(property: 'is_reward_item', type: 'boolean', nullable: true, description: 'Set true to redeem a reward on this line'),
+                                new OA\Property(property: 'reward_program_id', type: 'integer', nullable: true, description: 'Purchase reward program ID'),
+                                new OA\Property(property: 'welcome_reward_id', type: 'integer', nullable: true, description: 'New customer referral reward ID; use instead of reward_program_id'),
                                 new OA\Property(property: 'participant_client_id', type: 'string', nullable: true, example: 'person-0'),
                                 new OA\Property(property: 'comment', type: 'string', nullable: true),
                                 new OA\Property(
@@ -258,6 +261,11 @@ class CustomerOrderController extends Controller
             'total' => $order->total,
             'comments' => $order->comments,
             'is_delivery' => $order->is_delivery,
+            // True once a reward or referral redemption has been applied to
+            // this order (see RewardService/ReferralService) — lets a client
+            // tell a reward-redemption order apart from a regular purchase,
+            // e.g. to exclude it from a "reorder your last order" shortcut.
+            'is_reward' => $order->is_reward,
             'placed_at' => $order->placed_at?->toISOString(),
             'created_at' => $order->created_at?->toISOString(),
             'updated_at' => $order->updated_at?->toISOString(),

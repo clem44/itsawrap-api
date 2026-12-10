@@ -18,6 +18,9 @@ class ReferralProgram extends Model
         'required_referrals',
         'reward_category_id',
         'reward_quantity',
+        'new_user_reward_category_id',
+        'new_user_reward_item_id',
+        'new_user_reward_quantity',
         'starts_at',
         'ends_at',
         'created_by_user_id',
@@ -29,6 +32,7 @@ class ReferralProgram extends Model
             'is_active' => 'boolean',
             'required_referrals' => 'integer',
             'reward_quantity' => 'integer',
+            'new_user_reward_quantity' => 'integer',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
         ];
@@ -37,6 +41,16 @@ class ReferralProgram extends Model
     public function rewardCategory(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'reward_category_id');
+    }
+
+    public function newUserRewardCategory(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'new_user_reward_category_id');
+    }
+
+    public function newUserRewardItem(): BelongsTo
+    {
+        return $this->belongsTo(Item::class, 'new_user_reward_item_id');
     }
 
     public function creator(): BelongsTo

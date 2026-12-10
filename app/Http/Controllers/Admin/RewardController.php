@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Item;
 use App\Models\ReferralProgram;
 use App\Models\RewardProgram;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,7 @@ class RewardController extends Controller
             ->paginate(15)
             ->withQueryString();
         $referralPrograms = ReferralProgram::query()
-            ->with('rewardCategory')
+            ->with(['rewardCategory', 'newUserRewardCategory', 'newUserRewardItem'])
             ->orderByDesc('is_active')
             ->orderBy('name')
             ->get();
@@ -33,7 +34,9 @@ class RewardController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('admin.rewards.index', compact('programs', 'referralPrograms', 'categories'));
+        $items = Item::query()->orderBy('name')->get(['id', 'name', 'category_id']);
+
+        return view('admin.rewards.index', compact('programs', 'referralPrograms', 'categories', 'items'));
     }
 
     public function store(Request $request): RedirectResponse

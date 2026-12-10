@@ -570,6 +570,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'total', type: 'string', example: '13.50'),
         new OA\Property(property: 'comments', type: 'string', nullable: true),
         new OA\Property(property: 'is_delivery', type: 'boolean', example: false),
+        new OA\Property(property: 'is_reward', type: 'boolean', example: false, description: 'True once a reward or referral redemption has been applied to this order — lets a client tell a reward-redemption order apart from a regular purchase.'),
         new OA\Property(property: 'placed_at', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', nullable: true),
@@ -677,6 +678,22 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'lifetime_rewards_earned', type: 'integer', example: 0),
             new OA\Property(property: 'lifetime_rewards_redeemed', type: 'integer', example: 0),
         ]),
+        new OA\Property(property: 'referral_welcome_rewards', type: 'array', items: new OA\Items(type: 'object', properties: [
+            new OA\Property(property: 'id', type: 'integer', example: 1),
+            new OA\Property(property: 'program_id', type: 'integer', example: 1),
+            new OA\Property(property: 'program_name', type: 'string', example: 'Referral Loyalty'),
+            new OA\Property(property: 'category', type: 'object', nullable: true, properties: [
+                new OA\Property(property: 'id', type: 'integer'),
+                new OA\Property(property: 'name', type: 'string'),
+            ]),
+            new OA\Property(property: 'item', type: 'object', nullable: true, properties: [
+                new OA\Property(property: 'id', type: 'integer'),
+                new OA\Property(property: 'name', type: 'string'),
+            ]),
+            new OA\Property(property: 'quantity', type: 'integer', example: 1),
+            new OA\Property(property: 'redeemed_quantity', type: 'integer', example: 0),
+            new OA\Property(property: 'rewards_available', type: 'integer', example: 1),
+        ])),
         new OA\Property(property: 'total_rewards_available', type: 'integer', example: 1),
     ]
 )]

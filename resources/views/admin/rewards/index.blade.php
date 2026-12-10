@@ -33,6 +33,10 @@
             required_referrals: '{{ old('form_action') && str_starts_with((string) old('form_action'), 'referral_') ? old('required_referrals', 5) : 5 }}',
             reward_category_id: '{{ old('form_action') && str_starts_with((string) old('form_action'), 'referral_') ? old('reward_category_id', '') : '' }}',
             reward_quantity: '{{ old('form_action') && str_starts_with((string) old('form_action'), 'referral_') ? old('reward_quantity', 1) : 1 }}',
+            new_user_reward_type: '{{ old('new_user_reward_item_id') ? 'item' : (old('new_user_reward_category_id') ? 'category' : 'none') }}',
+            new_user_reward_category_id: '{{ old('new_user_reward_category_id', '') }}',
+            new_user_reward_item_id: '{{ old('new_user_reward_item_id', '') }}',
+            new_user_reward_quantity: '{{ old('new_user_reward_quantity', 1) }}',
             starts_at: '{{ old('form_action') && str_starts_with((string) old('form_action'), 'referral_') ? old('starts_at', '') : '' }}',
             ends_at: '{{ old('form_action') && str_starts_with((string) old('form_action'), 'referral_') ? old('ends_at', '') : '' }}',
             is_active: {{ old('form_action') && str_starts_with((string) old('form_action'), 'referral_') ? (old('is_active') ? 'true' : 'false') : 'true' }},
@@ -102,6 +106,10 @@
                 required_referrals: 5,
                 reward_category_id: '',
                 reward_quantity: 1,
+                new_user_reward_type: 'none',
+                new_user_reward_category_id: '',
+                new_user_reward_item_id: '',
+                new_user_reward_quantity: 1,
                 starts_at: '',
                 ends_at: '',
                 is_active: true,
@@ -119,6 +127,10 @@
                 required_referrals: program.required_referrals || 1,
                 reward_category_id: program.reward_category_id ? String(program.reward_category_id) : '',
                 reward_quantity: program.reward_quantity || 1,
+                new_user_reward_type: program.new_user_reward_item_id ? 'item' : (program.new_user_reward_category_id ? 'category' : 'none'),
+                new_user_reward_category_id: program.new_user_reward_category_id ? String(program.new_user_reward_category_id) : '',
+                new_user_reward_item_id: program.new_user_reward_item_id ? String(program.new_user_reward_item_id) : '',
+                new_user_reward_quantity: program.new_user_reward_quantity || 1,
                 starts_at: program.starts_at || '',
                 ends_at: program.ends_at || '',
                 is_active: program.is_active === true,
@@ -262,7 +274,8 @@
                 <tr>
                     <th>Program</th>
                     <th>Threshold</th>
-                    <th>Reward</th>
+                    <th>Referrer reward</th>
+                    <th>New customer reward</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -285,6 +298,17 @@
                             <span class="user-meta">{{ $program->reward_quantity }} free {{ $program->rewardCategory?->name ?? 'item' }}</span>
                         </td>
                         <td>
+                            <span class="user-meta">
+                                @if($program->new_user_reward_item_id)
+                                    {{ $program->new_user_reward_quantity }} free {{ $program->newUserRewardItem?->name ?? 'item' }}
+                                @elseif($program->new_user_reward_category_id)
+                                    {{ $program->new_user_reward_quantity }} free item(s) from {{ $program->newUserRewardCategory?->name ?? 'category' }}
+                                @else
+                                    None
+                                @endif
+                            </span>
+                        </td>
+                        <td>
                             <span class="role-badge {{ $program->is_active ? 'admin' : 'user' }}">{{ $program->is_active ? 'Active' : 'Inactive' }}</span>
                         </td>
                         <td>
@@ -299,6 +323,9 @@
                                         'required_referrals' => $program->required_referrals,
                                         'reward_category_id' => $program->reward_category_id,
                                         'reward_quantity' => $program->reward_quantity,
+                                        'new_user_reward_category_id' => $program->new_user_reward_category_id,
+                                        'new_user_reward_item_id' => $program->new_user_reward_item_id,
+                                        'new_user_reward_quantity' => $program->new_user_reward_quantity,
                                         'starts_at' => $program->starts_at?->format('Y-m-d\TH:i'),
                                         'ends_at' => $program->ends_at?->format('Y-m-d\TH:i'),
                                         'is_active' => $program->is_active,
@@ -322,7 +349,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5">
+                        <td colspan="6">
                             <div class="empty-state">
                                 <div class="empty-state-icon">
                                     <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -620,6 +647,43 @@
                                         <option value="{{ $category->id }}">{{ $category->name }}</option>
                                     @endforeach
                                 </select>
+                            </div>
+
+                            <div class="border-t border-gray-200 pt-5 space-y-4">
+                                <div>
+                                    <h3 class="text-base font-semibold text-gray-900">New customer reward</h3>
+                                    <p class="mt-1 text-sm text-gray-600">Give a reward as soon as a customer registers with a referral code.</p>
+                                </div>
+                                <div>
+                                    <label class="mb-2 block text-sm font-medium text-gray-900" for="referral_new_user_reward_type">Reward type</label>
+                                    <select id="referral_new_user_reward_type" v-model="referralProgram.new_user_reward_type" class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900">
+                                        <option value="none">No new customer reward</option>
+                                        <option value="category">Any item in a category</option>
+                                        <option value="item">A specific item</option>
+                                    </select>
+                                </div>
+                                <div v-if="referralProgram.new_user_reward_type === 'category'">
+                                    <label class="mb-2 block text-sm font-medium text-gray-900" for="referral_new_user_category">Category</label>
+                                    <select id="referral_new_user_category" name="new_user_reward_category_id" v-model="referralProgram.new_user_reward_category_id" required class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900">
+                                        <option value="">Select category</option>
+                                        @foreach($categories as $category)
+                                            <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div v-if="referralProgram.new_user_reward_type === 'item'">
+                                    <label class="mb-2 block text-sm font-medium text-gray-900" for="referral_new_user_item">Item</label>
+                                    <select id="referral_new_user_item" name="new_user_reward_item_id" v-model="referralProgram.new_user_reward_item_id" required class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900">
+                                        <option value="">Select item</option>
+                                        @foreach($items as $item)
+                                            <option value="{{ $item->id }}">{{ $item->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div v-if="referralProgram.new_user_reward_type !== 'none'">
+                                    <label class="mb-2 block text-sm font-medium text-gray-900" for="referral_new_user_quantity">Quantity</label>
+                                    <input id="referral_new_user_quantity" name="new_user_reward_quantity" type="number" min="1" v-model="referralProgram.new_user_reward_quantity" required class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-900">
+                                </div>
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">

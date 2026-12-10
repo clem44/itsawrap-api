@@ -158,6 +158,33 @@ class CustomerOrderHistoryApiTest extends TestCase
             ->assertJsonPath('order_items.1.order_meal_deal_id', null);
     }
 
+    public function test_order_history_exposes_whether_an_order_is_a_reward_redemption(): void
+    {
+        [$user, $customer] = $this->customerScenario();
+        $status = Status::query()->create(['name' => 'pending']);
+        $item = $this->wrapItem();
+
+        $regular = $this->placeOrder($customer, $status, $item);
+        $regular->forceFill(['created_at' => now()->subDay()])->save();
+        $rewardOrder = $this->placeOrder($customer, $status, $item);
+        $rewardOrder->forceFill(['is_reward' => true])->save();
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/me/orders/'.$regular->number)
+            ->assertOk()
+            ->assertJsonPath('is_reward', false);
+
+        $this->getJson('/api/me/orders/'.$rewardOrder->number)
+            ->assertOk()
+            ->assertJsonPath('is_reward', true);
+
+        $this->getJson('/api/me/orders')
+            ->assertOk()
+            ->assertJsonPath('data.0.is_reward', true)
+            ->assertJsonPath('data.1.is_reward', false);
+    }
+
     public function test_customer_cannot_fetch_another_customers_order_by_number(): void
     {
         [$user, $customer] = $this->customerScenario();

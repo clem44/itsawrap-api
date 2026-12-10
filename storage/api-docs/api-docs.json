@@ -1891,6 +1891,21 @@
                                                     "type": "integer",
                                                     "example": 1
                                                 },
+                                                "is_reward_item": {
+                                                    "description": "Set true to redeem a reward on this line",
+                                                    "type": "boolean",
+                                                    "nullable": true
+                                                },
+                                                "reward_program_id": {
+                                                    "description": "Purchase reward program ID",
+                                                    "type": "integer",
+                                                    "nullable": true
+                                                },
+                                                "welcome_reward_id": {
+                                                    "description": "New customer referral reward ID; use instead of reward_program_id",
+                                                    "type": "integer",
+                                                    "nullable": true
+                                                },
                                                 "participant_client_id": {
                                                     "type": "string",
                                                     "example": "person-0",
@@ -6083,7 +6098,7 @@
                     "Rewards"
                 ],
                 "summary": "Redeem a customer referral reward on an order",
-                "description": "Add a free referral reward item to an order and decrement the customer referral reward balance.",
+                "description": "Add a free item using either a referrer reward (referral_program_id) or a newly referred customer reward (welcome_reward_id).",
                 "operationId": "9e395b374de34bbd4a84519595b582fa",
                 "parameters": [
                     {
@@ -6102,13 +6117,17 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "referral_program_id",
                                     "item_id"
                                 ],
                                 "properties": {
                                     "referral_program_id": {
                                         "type": "integer",
                                         "example": 1
+                                    },
+                                    "welcome_reward_id": {
+                                        "description": "Use instead of referral_program_id for a new customer reward",
+                                        "type": "integer",
+                                        "example": 2
                                     },
                                     "item_id": {
                                         "type": "integer",
@@ -10288,6 +10307,62 @@
                         },
                         "type": "object",
                         "nullable": true
+                    },
+                    "referral_welcome_rewards": {
+                        "type": "array",
+                        "items": {
+                            "properties": {
+                                "id": {
+                                    "type": "integer",
+                                    "example": 1
+                                },
+                                "program_id": {
+                                    "type": "integer",
+                                    "example": 1
+                                },
+                                "program_name": {
+                                    "type": "string",
+                                    "example": "Referral Loyalty"
+                                },
+                                "category": {
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object",
+                                    "nullable": true
+                                },
+                                "item": {
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object",
+                                    "nullable": true
+                                },
+                                "quantity": {
+                                    "type": "integer",
+                                    "example": 1
+                                },
+                                "redeemed_quantity": {
+                                    "type": "integer",
+                                    "example": 0
+                                },
+                                "rewards_available": {
+                                    "type": "integer",
+                                    "example": 1
+                                }
+                            },
+                            "type": "object"
+                        }
                     },
                     "total_rewards_available": {
                         "type": "integer",

@@ -48,6 +48,7 @@ class StoreCustomerOrderRequest extends FormRequest
             // itself is checked server-side when the order is created.
             'items.*.is_reward_item' => ['nullable', 'boolean'],
             'items.*.reward_program_id' => ['nullable', 'integer', 'exists:reward_programs,id'],
+            'items.*.welcome_reward_id' => ['nullable', 'integer', 'exists:referral_welcome_rewards,id'],
             'items.*.options' => ['nullable', 'array', 'max:30'],
             'items.*.options.*.option_value_id' => ['required', 'integer', 'exists:option_values,id'],
             'items.*.options.*.price' => ['nullable', 'numeric', 'min:0', 'max:9999.99'],
