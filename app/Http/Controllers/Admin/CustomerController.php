@@ -10,6 +10,7 @@ use App\Models\RewardProgram;
 use App\Models\UserReferralLedgerEntry;
 use App\Services\Referrals\ReferralService;
 use App\Services\Rewards\RewardService;
+use App\Support\CustomerProfileFields;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -42,8 +43,8 @@ class CustomerController extends Controller
             'name' => 'required|string|max:255',
             'firstname' => 'nullable|string|max:255',
             'lastname' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
+            ...CustomerProfileFields::rules(),
         ]);
 
         Customer::create($validated);
@@ -115,8 +116,8 @@ class CustomerController extends Controller
             'name' => 'required|string|max:255',
             'firstname' => 'nullable|string|max:255',
             'lastname' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
+            ...CustomerProfileFields::rules(),
         ]);
 
         $customer->update($validated);

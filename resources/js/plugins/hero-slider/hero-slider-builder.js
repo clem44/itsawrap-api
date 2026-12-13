@@ -39,6 +39,7 @@ function blankSlide(sortOrder) {
         client_key: `slide-${Date.now()}-${Math.random().toString(16).slice(2)}`,
         sort_order: sortOrder,
         is_active: true,
+        visible_to: 'all',
         badge: '',
         heading: 'New hero slide',
         body: '',
@@ -409,6 +410,7 @@ class HeroSliderBuilderInstance {
                 ...(slide.id ? { id: slide.id } : {}),
                 sort_order: index,
                 is_active: Boolean(slide.is_active),
+                visible_to: slide.visible_to || 'all',
                 media_id: slide.media?.id || null,
                 badge: slide.badge || null,
                 heading: slide.heading,
@@ -518,7 +520,7 @@ class HeroSliderBuilderInstance {
                     <span class="hsb__slide-number">#${index + 1}</span>
                     <span class="hsb__slide-thumb" style="${mediaUrl ? `background-image: linear-gradient(#00000030, #00000030), url('${escapeHtml(mediaUrl)}')` : ''}">${mediaUrl ? '' : icon('image')}</span>
                     <strong>${escapeHtml(slide.heading || 'Untitled slide')}</strong>
-                    <small>${escapeHtml(slide.transition)} ${slide.transition_ms}ms</small>
+                    <small>${escapeHtml(slide.visible_to || 'all')} · ${escapeHtml(slide.transition)} ${slide.transition_ms}ms</small>
                 </button>
                 <div class="hsb__slide-tools">
                     <button type="button" data-hsb-action="move-left" data-index="${index}" aria-label="Move slide left" ${index === 0 ? 'disabled' : ''}>${icon('arrowLeft')}</button>
@@ -564,6 +566,7 @@ class HeroSliderBuilderInstance {
                         <label class="hsb__field"><span>Badge / tag <small>Optional</small></span><input type="text" maxlength="80" value="${escapeHtml(slide.badge || '')}" data-hsb-field="badge" placeholder="Featured special"></label>
                         <label class="hsb__field"><span>Main heading</span><input type="text" maxlength="160" value="${escapeHtml(slide.heading || '')}" data-hsb-field="heading"></label>
                         <label class="hsb__field"><span>Body text / subtitle</span><textarea maxlength="500" rows="3" data-hsb-field="body">${escapeHtml(slide.body || '')}</textarea></label>
+                        <label class="hsb__field"><span>Visible to</span><select data-hsb-field="visible_to"><option value="all" ${!slide.visible_to || slide.visible_to === 'all' ? 'selected' : ''}>All</option><option value="mobile" ${slide.visible_to === 'mobile' ? 'selected' : ''}>Mobile app</option><option value="browser" ${slide.visible_to === 'browser' ? 'selected' : ''}>Browser</option></select></label>
                         <label class="hsb__toggle-row"><span><strong>Published slide</strong><small>Show this slide in the public API</small></span><input type="checkbox" data-hsb-field="is_active" ${slide.is_active ? 'checked' : ''}><i></i></label>
                     </section>
                     <section class="hsb__form-section">

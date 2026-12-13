@@ -61,6 +61,12 @@ class HeroSliderFeatureTest extends TestCase
             'is_active' => false,
             'heading' => 'Draft slide',
         ]);
+        $slider->slides()->create([
+            'sort_order' => 3,
+            'is_active' => true,
+            'visible_to' => Slide::VISIBLE_TO_MOBILE,
+            'heading' => 'App only',
+        ]);
 
         $media = $this->makeMedia('hero-wrap.jpg');
         $firstSlide->syncMedia($media, Slide::IMAGE_TAG);
@@ -75,11 +81,57 @@ class HeroSliderFeatureTest extends TestCase
             ->assertJsonPath('autoplay_interval_ms', 5000)
             ->assertJsonCount(2, 'slides')
             ->assertJsonPath('slides.0.id', $firstSlide->id)
+            ->assertJsonPath('slides.0.visible_to', Slide::VISIBLE_TO_ALL)
             ->assertJsonPath('slides.0.media.id', $media->id)
             ->assertJsonPath('slides.0.media.basename', 'hero-wrap.jpg')
             ->assertJsonPath('slides.0.buttons.0.label', 'Order Now')
             ->assertJsonPath('slides.0.buttons.1.style', 'outline')
             ->assertJsonPath('slides.1.id', $laterSlide->id);
+    }
+
+    public function test_guest_slider_filters_slides_for_the_explicit_mobile_client(): void
+    {
+        $slider = Slider::query()->create([
+            'name' => 'Homepage Main Carousel',
+            'slug' => 'homepage-main',
+        ]);
+        $slider->slides()->create([
+            'sort_order' => 0,
+            'visible_to' => Slide::VISIBLE_TO_BROWSER,
+            'heading' => 'Browser slide',
+        ]);
+        $allSlide = $slider->slides()->create([
+            'sort_order' => 1,
+            'heading' => 'Everywhere slide',
+        ]);
+        $mobileSlide = $slider->slides()->create([
+            'sort_order' => 2,
+            'visible_to' => Slide::VISIBLE_TO_MOBILE,
+            'heading' => 'Mobile slide',
+        ]);
+        $slider->slides()->create([
+            'sort_order' => 3,
+            'is_active' => false,
+            'visible_to' => Slide::VISIBLE_TO_MOBILE,
+            'heading' => 'Draft mobile slide',
+        ]);
+
+        $this->getJson('/api/guest/sliders/homepage-main?client=mobile')
+            ->assertOk()
+            ->assertJsonCount(2, 'slides')
+            ->assertJsonPath('slides.0.id', $allSlide->id)
+            ->assertJsonPath('slides.0.visible_to', Slide::VISIBLE_TO_ALL)
+            ->assertJsonPath('slides.1.id', $mobileSlide->id)
+            ->assertJsonPath('slides.1.visible_to', Slide::VISIBLE_TO_MOBILE);
+
+        $this->getJson('/api/guest/sliders/homepage-main')
+            ->assertOk()
+            ->assertJsonCount(2, 'slides')
+            ->assertJsonPath('slides.1.id', $allSlide->id);
+
+        $this->getJson('/api/guest/sliders/homepage-main?client=tablet')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('client');
     }
 
     public function test_guest_cannot_fetch_an_inactive_or_unknown_slider(): void
@@ -123,6 +175,7 @@ class HeroSliderFeatureTest extends TestCase
                     'id' => $keptSlide->id,
                     'sort_order' => 0,
                     'is_active' => true,
+                    'visible_to' => Slide::VISIBLE_TO_ALL,
                     'media_id' => $media->id,
                     'badge' => 'Today only',
                     'heading' => 'A better lunch',
@@ -143,6 +196,7 @@ class HeroSliderFeatureTest extends TestCase
             ->assertOk()
             ->assertJsonPath('message', 'Slider saved.')
             ->assertJsonPath('slider.slides.0.heading', 'A better lunch')
+            ->assertJsonPath('slider.slides.0.visible_to', Slide::VISIBLE_TO_ALL)
             ->assertJsonPath('slider.slides.0.media.id', $media->id);
 
         $this->assertDatabaseMissing('slides', ['id' => $removedSlide->id]);
@@ -151,6 +205,10 @@ class HeroSliderFeatureTest extends TestCase
             'name' => 'Homepage heroes',
             'autoplay' => false,
             'autoplay_interval_ms' => 7000,
+        ]);
+        $this->assertDatabaseHas('slides', [
+            'id' => $keptSlide->id,
+            'visible_to' => Slide::VISIBLE_TO_ALL,
         ]);
         $this->assertDatabaseHas('slide_buttons', [
             'slide_id' => $keptSlide->id,
@@ -220,6 +278,7 @@ class HeroSliderFeatureTest extends TestCase
                 'slides' => [[
                     'sort_order' => 0,
                     'is_active' => true,
+                    'visible_to' => Slide::VISIBLE_TO_BROWSER,
                     'media_id' => $media->id,
                     'heading' => 'Hero',
                     'text_alignment' => 'left',

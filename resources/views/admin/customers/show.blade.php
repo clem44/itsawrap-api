@@ -89,6 +89,24 @@
 
     <div class="section-card animate-in animate-delay-1">
         <div class="section-header">
+            <h2 class="section-title">Profile details</h2>
+        </div>
+        <div class="section-content grid grid-cols-1 sm:grid-cols-2 gap-4">
+            @foreach([
+                'gender' => 'Gender', 'dob' => 'Date of birth', 'address' => 'Address',
+                'city' => 'City', 'state' => 'State / region', 'zip_code' => 'Zip code',
+                'country' => 'Country', 'latitude' => 'Latitude', 'longitude' => 'Longitude',
+            ] as $field => $label)
+                <div>
+                    <div class="stat-label">{{ $label }}</div>
+                    <div class="stat-value">{{ $field === 'dob' ? ($customer->dob?->format('M d, Y') ?? 'Not set') : ($customer->{$field} ?? 'Not set') }}</div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    <div class="section-card animate-in animate-delay-1">
+        <div class="section-header">
             <h2 class="section-title">Rewards</h2>
             <a href="{{ route('admin.rewards.index') }}" class="view-all-link">Manage Programs</a>
         </div>

@@ -44,6 +44,7 @@ class SliderPresenter
             'id' => $slide->id,
             'sort_order' => $slide->sort_order,
             'is_active' => $slide->is_active,
+            'visible_to' => $slide->visible_to,
             'badge' => $slide->badge,
             'heading' => $slide->heading,
             'body' => $slide->body,

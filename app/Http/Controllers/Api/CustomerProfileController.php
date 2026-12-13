@@ -6,12 +6,34 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Customer\UpdateCustomerPasswordRequest;
 use App\Http\Requests\Api\Customer\UpdateCustomerProfileRequest;
 use App\Models\Customer;
+use App\Models\User;
+use App\Support\CustomerProfileFields;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 class CustomerProfileController extends Controller
 {
+    #[OA\Get(
+        path: '/me/profile',
+        summary: 'Get the authenticated customer profile',
+        tags: ['Customers'],
+        security: [['bearerAuth' => []]],
+        responses: [
+            new OA\Response(response: 200, description: 'Customer profile', content: new OA\JsonContent(ref: '#/components/schemas/CustomerProfile')),
+            new OA\Response(response: 401, description: 'Unauthenticated'),
+            new OA\Response(response: 403, description: 'Customer access required'),
+        ]
+    )]
+    public function show(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json($this->profile($user, $user->customer()->first()));
+    }
+
     #[OA\Patch(
         path: '/me/profile',
         summary: 'Update the authenticated customer profile',
@@ -24,6 +46,15 @@ class CustomerProfileController extends Controller
                     new OA\Property(property: 'firstname', type: 'string', example: 'Jordan'),
                     new OA\Property(property: 'lastname', type: 'string', example: 'Baptiste'),
                     new OA\Property(property: 'phone', type: 'string', nullable: true, example: '264-555-0199'),
+                    new OA\Property(property: 'gender', type: 'string', nullable: true),
+                    new OA\Property(property: 'address', type: 'string', nullable: true),
+                    new OA\Property(property: 'city', type: 'string', nullable: true),
+                    new OA\Property(property: 'state', type: 'string', nullable: true),
+                    new OA\Property(property: 'zip_code', type: 'string', nullable: true),
+                    new OA\Property(property: 'latitude', type: 'number', format: 'double', nullable: true),
+                    new OA\Property(property: 'longitude', type: 'number', format: 'double', nullable: true),
+                    new OA\Property(property: 'country', type: 'string', nullable: true),
+                    new OA\Property(property: 'dob', type: 'string', format: 'date', nullable: true),
                 ]
             )
         ),
@@ -31,11 +62,7 @@ class CustomerProfileController extends Controller
             new OA\Response(
                 response: 200,
                 description: 'Profile updated',
-                content: new OA\JsonContent(properties: [
-                    new OA\Property(property: 'firstname', type: 'string', example: 'Jordan'),
-                    new OA\Property(property: 'lastname', type: 'string', example: 'Baptiste'),
-                    new OA\Property(property: 'phone', type: 'string', nullable: true, example: '264-555-0199'),
-                ])
+                content: new OA\JsonContent(ref: '#/components/schemas/CustomerProfile')
             ),
             new OA\Response(response: 401, description: 'Unauthenticated'),
             new OA\Response(response: 403, description: 'Customer access required'),
@@ -55,19 +82,30 @@ class CustomerProfileController extends Controller
                 'name' => trim($user->firstname.' '.$user->lastname),
                 'firstname' => $user->firstname,
                 'lastname' => $user->lastname,
-                'phone' => array_key_exists('phone', $validated) ? $validated['phone'] : $customer->phone,
                 'email' => $user->email,
                 'source' => $customer->source ?? 'web-customer',
-            ])->save();
+            ] + Arr::only($validated, CustomerProfileFields::KEYS))->save();
 
-            return [
-                'firstname' => $user->firstname,
-                'lastname' => $user->lastname,
-                'phone' => $customer->phone,
-            ];
+            return $this->profile($user, $customer);
         });
 
         return response()->json($profile);
+    }
+
+    private function profile(User $user, ?Customer $customer): array
+    {
+        $profile = [
+            'firstname' => $user->firstname,
+            'lastname' => $user->lastname,
+        ];
+
+        foreach (CustomerProfileFields::KEYS as $field) {
+            $profile[$field] = $field === 'dob'
+                ? $customer?->dob?->format('Y-m-d')
+                : $customer?->{$field};
+        }
+
+        return $profile;
     }
 
     #[OA\Put(

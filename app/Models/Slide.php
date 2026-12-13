@@ -15,9 +15,16 @@ class Slide extends Model
 
     public const IMAGE_TAG = 'hero_image';
 
+    public const VISIBLE_TO_ALL = 'all';
+
+    public const VISIBLE_TO_BROWSER = 'browser';
+
+    public const VISIBLE_TO_MOBILE = 'mobile';
+
     protected $fillable = [
         'sort_order',
         'is_active',
+        'visible_to',
         'badge',
         'heading',
         'body',
@@ -51,5 +58,10 @@ class Slide extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    public function scopeVisibleTo(Builder $query, string $client): Builder
+    {
+        return $query->whereIn('visible_to', [self::VISIBLE_TO_ALL, $client]);
     }
 }

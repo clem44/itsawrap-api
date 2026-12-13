@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Support\CustomerProfileFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
@@ -56,6 +57,15 @@ class CustomerController extends Controller
                     new OA\Property(property: 'lastname', type: 'string', nullable: true, example: 'Doe'),
                     new OA\Property(property: 'phone', type: 'string', nullable: true, example: '555-1234'),
                     new OA\Property(property: 'email', type: 'string', nullable: true, example: 'john@example.com'),
+                    new OA\Property(property: 'gender', type: 'string', nullable: true),
+                    new OA\Property(property: 'address', type: 'string', nullable: true),
+                    new OA\Property(property: 'city', type: 'string', nullable: true),
+                    new OA\Property(property: 'state', type: 'string', nullable: true),
+                    new OA\Property(property: 'zip_code', type: 'string', nullable: true),
+                    new OA\Property(property: 'latitude', type: 'number', format: 'double', nullable: true),
+                    new OA\Property(property: 'longitude', type: 'number', format: 'double', nullable: true),
+                    new OA\Property(property: 'country', type: 'string', nullable: true),
+                    new OA\Property(property: 'dob', type: 'string', format: 'date', nullable: true),
                 ]
             )
         ),
@@ -71,8 +81,8 @@ class CustomerController extends Controller
             'name' => 'required|string|max:255',
             'firstname' => 'nullable|string|max:255',
             'lastname' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
+            ...CustomerProfileFields::rules(),
         ]);
 
         $customer = Customer::create($validated);
@@ -118,6 +128,15 @@ class CustomerController extends Controller
                     new OA\Property(property: 'lastname', type: 'string', nullable: true),
                     new OA\Property(property: 'phone', type: 'string', nullable: true),
                     new OA\Property(property: 'email', type: 'string', nullable: true),
+                    new OA\Property(property: 'gender', type: 'string', nullable: true),
+                    new OA\Property(property: 'address', type: 'string', nullable: true),
+                    new OA\Property(property: 'city', type: 'string', nullable: true),
+                    new OA\Property(property: 'state', type: 'string', nullable: true),
+                    new OA\Property(property: 'zip_code', type: 'string', nullable: true),
+                    new OA\Property(property: 'latitude', type: 'number', format: 'double', nullable: true),
+                    new OA\Property(property: 'longitude', type: 'number', format: 'double', nullable: true),
+                    new OA\Property(property: 'country', type: 'string', nullable: true),
+                    new OA\Property(property: 'dob', type: 'string', format: 'date', nullable: true),
                 ]
             )
         ),
@@ -134,8 +153,8 @@ class CustomerController extends Controller
             'name' => 'string|max:255',
             'firstname' => 'nullable|string|max:255',
             'lastname' => 'nullable|string|max:255',
-            'phone' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
+            ...CustomerProfileFields::rules(),
         ]);
 
         $customer->update($validated);

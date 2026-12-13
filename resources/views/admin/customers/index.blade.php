@@ -14,7 +14,16 @@
                 firstname: '{{ old('form_action') === 'edit' ? addslashes(old('firstname', '')) : '' }}',
                 lastname: '{{ old('form_action') === 'edit' ? addslashes(old('lastname', '')) : '' }}',
                 phone: '{{ old('form_action') === 'edit' ? addslashes(old('phone', '')) : '' }}',
-                email: '{{ old('form_action') === 'edit' ? addslashes(old('email', '')) : '' }}'
+                email: '{{ old('form_action') === 'edit' ? addslashes(old('email', '')) : '' }}',
+                gender: @js(old('form_action') === 'edit' ? old('gender', '') : ''),
+                dob: @js(old('form_action') === 'edit' ? old('dob', '') : ''),
+                address: @js(old('form_action') === 'edit' ? old('address', '') : ''),
+                city: @js(old('form_action') === 'edit' ? old('city', '') : ''),
+                state: @js(old('form_action') === 'edit' ? old('state', '') : ''),
+                zip_code: @js(old('form_action') === 'edit' ? old('zip_code', '') : ''),
+                latitude: @js(old('form_action') === 'edit' ? old('latitude', '') : ''),
+                longitude: @js(old('form_action') === 'edit' ? old('longitude', '') : ''),
+                country: @js(old('form_action') === 'edit' ? old('country', '') : '')
             },
             createCustomer: {
                 name: '',
@@ -48,7 +57,16 @@
                     firstname: customer.firstname || '',
                     lastname: customer.lastname || '',
                     phone: customer.phone || '',
-                    email: customer.email || ''
+                    email: customer.email || '',
+                    gender: customer.gender || '',
+                    dob: customer.dob ? customer.dob.slice(0, 10) : '',
+                    address: customer.address || '',
+                    city: customer.city || '',
+                    state: customer.state || '',
+                    zip_code: customer.zip_code || '',
+                    latitude: customer.latitude || '',
+                    longitude: customer.longitude || '',
+                    country: customer.country || ''
                 };
                 this.editAction = '{{ route('admin.customers.update', ['customer' => '__ID__']) }}'.replace('__ID__', customer.id);
                 this.editOpen = true;
@@ -167,7 +185,7 @@
                                     type="button"
                                     class="action-btn edit"
                                     title="Edit Customer"
-                                    @click.stop="openEdit(@js($customer->only(['id', 'name', 'firstname', 'lastname', 'phone', 'email'])))"
+                                    @click.stop="openEdit(@js($customer->only(['id', 'name', 'firstname', 'lastname', 'phone', 'email', 'gender', 'dob', 'address', 'city', 'state', 'zip_code', 'latitude', 'longitude', 'country'])))"
                                 >
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
@@ -331,6 +349,7 @@
                                 @enderror
                             @endif
                         </div>
+                        @include('admin.customers._profile-fields', ['mode' => 'create'])
                     </div>
 
                     <div class="flex justify-end gap-3 border-t border-white/10 px-6 py-4">
@@ -463,6 +482,7 @@
                                 @enderror
                             @endif
                         </div>
+                        @include('admin.customers._profile-fields', ['mode' => 'edit'])
                     </div>
 
                     <div class="flex justify-end gap-3 border-t border-white/10 px-6 py-4">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\Guest;
 
+use App\Support\CustomerProfileFields;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreGuestCustomerRequest extends FormRequest
@@ -20,7 +21,7 @@ class StoreGuestCustomerRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'firstname' => ['nullable', 'string', 'max:255'],
             'lastname' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:40'],
+            ...CustomerProfileFields::rules(),
             'email' => ['nullable', 'email:rfc', 'max:255'],
         ];
     }

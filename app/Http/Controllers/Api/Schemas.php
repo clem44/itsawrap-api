@@ -184,11 +184,40 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 1),
         new OA\Property(property: 'name', type: 'string', example: 'John Doe'),
+        new OA\Property(property: 'firstname', type: 'string', nullable: true),
+        new OA\Property(property: 'lastname', type: 'string', nullable: true),
         new OA\Property(property: 'phone', type: 'string', nullable: true, example: '555-1234'),
         new OA\Property(property: 'email', type: 'string', nullable: true, example: 'john@example.com'),
-        new OA\Property(property: 'notes', type: 'string', nullable: true),
+        new OA\Property(property: 'user_id', type: 'integer', nullable: true),
+        new OA\Property(property: 'source', type: 'string', nullable: true),
+        new OA\Property(property: 'gender', type: 'string', nullable: true),
+        new OA\Property(property: 'address', type: 'string', nullable: true),
+        new OA\Property(property: 'city', type: 'string', nullable: true),
+        new OA\Property(property: 'state', type: 'string', nullable: true),
+        new OA\Property(property: 'zip_code', type: 'string', nullable: true),
+        new OA\Property(property: 'latitude', type: 'string', nullable: true, example: '18.2208000'),
+        new OA\Property(property: 'longitude', type: 'string', nullable: true, example: '-63.0686000'),
+        new OA\Property(property: 'country', type: 'string', nullable: true),
+        new OA\Property(property: 'dob', type: 'string', format: 'date', nullable: true),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time'),
+    ]
+)]
+#[OA\Schema(
+    schema: 'CustomerProfile',
+    properties: [
+        new OA\Property(property: 'firstname', type: 'string'),
+        new OA\Property(property: 'lastname', type: 'string'),
+        new OA\Property(property: 'phone', type: 'string', nullable: true),
+        new OA\Property(property: 'gender', type: 'string', nullable: true),
+        new OA\Property(property: 'address', type: 'string', nullable: true),
+        new OA\Property(property: 'city', type: 'string', nullable: true),
+        new OA\Property(property: 'state', type: 'string', nullable: true),
+        new OA\Property(property: 'zip_code', type: 'string', nullable: true),
+        new OA\Property(property: 'latitude', type: 'string', nullable: true),
+        new OA\Property(property: 'longitude', type: 'string', nullable: true),
+        new OA\Property(property: 'country', type: 'string', nullable: true),
+        new OA\Property(property: 'dob', type: 'string', format: 'date', nullable: true),
     ]
 )]
 #[OA\Schema(

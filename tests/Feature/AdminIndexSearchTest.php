@@ -40,6 +40,44 @@ class AdminIndexSearchTest extends TestCase
             ->assertSee('Clear');
     }
 
+    public function test_admin_can_create_and_edit_customer_profile_details(): void
+    {
+        $admin = $this->makeAdmin('customer-details-admin');
+
+        $this->actingAs($admin)
+            ->get(route('admin.customers.index'))
+            ->assertOk()
+            ->assertSee('name="dob"', false)
+            ->assertSee('name="latitude"', false);
+
+        $this->actingAs($admin)
+            ->post(route('admin.customers.store'), [
+                'name' => 'POS Customer',
+                'address' => 'Main Road',
+                'city' => 'The Valley',
+                'dob' => '1990-01-02',
+            ])->assertRedirect(route('admin.customers.index'));
+
+        $customer = Customer::query()->where('name', 'POS Customer')->firstOrFail();
+        $this->actingAs($admin)
+            ->put(route('admin.customers.update', $customer), [
+                'name' => 'POS Customer',
+                'address' => 'Main Road',
+                'city' => 'Sandy Ground',
+                'country' => 'Anguilla',
+            ])->assertRedirect(route('admin.customers.index'));
+
+        $this->assertDatabaseHas('customers', [
+            'id' => $customer->id,
+            'city' => 'Sandy Ground',
+            'country' => 'Anguilla',
+        ]);
+        $this->actingAs($admin)
+            ->get(route('admin.customers.show', $customer))
+            ->assertOk()
+            ->assertSee('Sandy Ground');
+    }
+
     public function test_orders_can_be_searched_by_number_or_customer(): void
     {
         $admin = $this->makeAdmin('order-search-admin');

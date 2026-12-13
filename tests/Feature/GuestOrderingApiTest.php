@@ -49,15 +49,19 @@ class GuestOrderingApiTest extends TestCase
             'name' => 'Guest Customer',
             'phone' => '555-0100',
             'email' => 'guest@example.com',
+            'city' => 'The Valley',
+            'latitude' => 18.2208,
         ]);
 
         $response
             ->assertCreated()
-            ->assertJsonPath('source', 'guest-web');
+            ->assertJsonPath('source', 'guest-web')
+            ->assertJsonPath('city', 'The Valley');
 
         $this->assertDatabaseHas('customers', [
             'name' => 'Guest Customer',
             'source' => 'guest-web',
+            'city' => 'The Valley',
         ]);
     }
 

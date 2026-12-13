@@ -1466,6 +1466,45 @@
                                         "type": "string",
                                         "example": "john@example.com",
                                         "nullable": true
+                                    },
+                                    "gender": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "city": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "state": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "zip_code": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "latitude": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "nullable": true
+                                    },
+                                    "longitude": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "nullable": true
+                                    },
+                                    "country": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "dob": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
                                     }
                                 },
                                 "type": "object"
@@ -1582,6 +1621,45 @@
                                     },
                                     "email": {
                                         "type": "string",
+                                        "nullable": true
+                                    },
+                                    "gender": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "city": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "state": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "zip_code": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "latitude": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "nullable": true
+                                    },
+                                    "longitude": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "nullable": true
+                                    },
+                                    "country": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "dob": {
+                                        "type": "string",
+                                        "format": "date",
                                         "nullable": true
                                     }
                                 },
@@ -2044,6 +2122,36 @@
             }
         },
         "/me/profile": {
+            "get": {
+                "tags": [
+                    "Customers"
+                ],
+                "summary": "Get the authenticated customer profile",
+                "operationId": "9ad8ac2d202774f7bda3ed723b5b1672",
+                "responses": {
+                    "200": {
+                        "description": "Customer profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CustomerProfile"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Customer access required"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "patch": {
                 "tags": [
                     "Customers"
@@ -2068,6 +2176,45 @@
                                         "type": "string",
                                         "example": "264-555-0199",
                                         "nullable": true
+                                    },
+                                    "gender": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "city": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "state": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "zip_code": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "latitude": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "nullable": true
+                                    },
+                                    "longitude": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "nullable": true
+                                    },
+                                    "country": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "dob": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
                                     }
                                 },
                                 "type": "object"
@@ -2081,22 +2228,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "properties": {
-                                        "firstname": {
-                                            "type": "string",
-                                            "example": "Jordan"
-                                        },
-                                        "lastname": {
-                                            "type": "string",
-                                            "example": "Baptiste"
-                                        },
-                                        "phone": {
-                                            "type": "string",
-                                            "example": "264-555-0199",
-                                            "nullable": true
-                                        }
-                                    },
-                                    "type": "object"
+                                    "$ref": "#/components/schemas/CustomerProfile"
                                 }
                             }
                         }
@@ -2711,6 +2843,108 @@
                 ]
             }
         },
+        "/guest/customers": {
+            "post": {
+                "tags": [
+                    "Guest",
+                    "Customers"
+                ],
+                "summary": "Create a guest checkout customer",
+                "operationId": "b0f9f9368a98a63d6dce3c8dd205549d",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "firstname": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "lastname": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "nullable": true
+                                    },
+                                    "gender": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "city": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "state": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "zip_code": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "latitude": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "nullable": true
+                                    },
+                                    "longitude": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "nullable": true
+                                    },
+                                    "country": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "dob": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Guest customer created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Customer"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "429": {
+                        "description": "Rate limit exceeded"
+                    }
+                }
+            }
+        },
         "/guest/menu": {
             "get": {
                 "tags": [
@@ -3107,6 +3341,45 @@
                                         "example": "2645550000",
                                         "nullable": true
                                     },
+                                    "gender": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "city": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "state": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "zip_code": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "latitude": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "nullable": true
+                                    },
+                                    "longitude": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "nullable": true
+                                    },
+                                    "country": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "dob": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
+                                    },
                                     "password": {
                                         "type": "string",
                                         "format": "password",
@@ -3134,7 +3407,25 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Customer account created"
+                        "description": "Customer account created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "user": {
+                                            "$ref": "#/components/schemas/User"
+                                        },
+                                        "customer": {
+                                            "$ref": "#/components/schemas/Customer"
+                                        },
+                                        "token": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
                     },
                     "422": {
                         "description": "Validation error or invalid referral code"
@@ -3204,7 +3495,7 @@
                     "Guest Sliders"
                 ],
                 "summary": "Get a published slider",
-                "description": "Returns an active slider with its active slides in display order.",
+                "description": "Returns active slides visible to all clients or the requested client in display order. Omit client for browser slides; mobile apps should send client=mobile.",
                 "operationId": "09688bfd7d456bbc61d148e054b24c8c",
                 "parameters": [
                     {
@@ -3215,6 +3506,20 @@
                             "type": "string"
                         },
                         "example": "homepage-main"
+                    },
+                    {
+                        "name": "client",
+                        "in": "query",
+                        "description": "Client requesting the slides. Defaults to browser.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "browser",
+                            "enum": [
+                                "mobile",
+                                "browser"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -3230,6 +3535,9 @@
                     },
                     "404": {
                         "description": "Slider not found"
+                    },
+                    "422": {
+                        "description": "Invalid client"
                     }
                 }
             }
@@ -8792,6 +9100,14 @@
                         "type": "string",
                         "example": "John Doe"
                     },
+                    "firstname": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "lastname": {
+                        "type": "string",
+                        "nullable": true
+                    },
                     "phone": {
                         "type": "string",
                         "example": "555-1234",
@@ -8802,8 +9118,51 @@
                         "example": "john@example.com",
                         "nullable": true
                     },
-                    "notes": {
+                    "user_id": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "source": {
                         "type": "string",
+                        "nullable": true
+                    },
+                    "gender": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "address": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "city": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "state": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "zip_code": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "string",
+                        "example": "18.2208000",
+                        "nullable": true
+                    },
+                    "longitude": {
+                        "type": "string",
+                        "example": "-63.0686000",
+                        "nullable": true
+                    },
+                    "country": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dob": {
+                        "type": "string",
+                        "format": "date",
                         "nullable": true
                     },
                     "created_at": {
@@ -8813,6 +9172,58 @@
                     "updated_at": {
                         "type": "string",
                         "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "CustomerProfile": {
+                "properties": {
+                    "firstname": {
+                        "type": "string"
+                    },
+                    "lastname": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "gender": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "address": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "city": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "state": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "zip_code": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "longitude": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "country": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dob": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
                     }
                 },
                 "type": "object"
@@ -9985,6 +10396,11 @@
                         "type": "boolean",
                         "example": false
                     },
+                    "is_reward": {
+                        "description": "True once a reward or referral redemption has been applied to this order — lets a client tell a reward-redemption order apart from a regular purchase.",
+                        "type": "boolean",
+                        "example": false
+                    },
                     "placed_at": {
                         "type": "string",
                         "format": "date-time",
@@ -11128,6 +11544,7 @@
                 "required": [
                     "id",
                     "sort_order",
+                    "visible_to",
                     "heading",
                     "text_alignment",
                     "overlay_color",
@@ -11147,6 +11564,15 @@
                     "is_active": {
                         "type": "boolean",
                         "example": true
+                    },
+                    "visible_to": {
+                        "type": "string",
+                        "enum": [
+                            "all",
+                            "mobile",
+                            "browser"
+                        ],
+                        "example": "all"
                     },
                     "badge": {
                         "type": "string",

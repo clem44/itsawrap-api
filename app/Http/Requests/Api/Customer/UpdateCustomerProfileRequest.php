@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\Customer;
 
+use App\Support\CustomerProfileFields;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -20,7 +21,7 @@ class UpdateCustomerProfileRequest extends FormRequest
         return [
             'firstname' => ['sometimes', 'required', 'string', 'max:255'],
             'lastname' => ['sometimes', 'required', 'string', 'max:255'],
-            'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
+            ...CustomerProfileFields::rules(),
         ];
     }
 
@@ -29,7 +30,7 @@ class UpdateCustomerProfileRequest extends FormRequest
         $validator->after(function (Validator $validator): void {
             $input = $this->all();
 
-            foreach (['firstname', 'lastname', 'phone'] as $field) {
+            foreach (['firstname', 'lastname', ...CustomerProfileFields::KEYS] as $field) {
                 if (array_key_exists($field, $input)) {
                     return;
                 }

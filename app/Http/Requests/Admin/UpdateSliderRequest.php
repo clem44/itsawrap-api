@@ -27,6 +27,7 @@ class UpdateSliderRequest extends FormRequest
             'slides.*.id' => ['nullable', 'integer', 'distinct'],
             'slides.*.sort_order' => ['required', 'integer', 'min:0', 'distinct'],
             'slides.*.is_active' => ['required', 'boolean'],
+            'slides.*.visible_to' => ['required', Rule::in([Slide::VISIBLE_TO_ALL, Slide::VISIBLE_TO_BROWSER, Slide::VISIBLE_TO_MOBILE])],
             'slides.*.media_id' => ['required', 'integer', 'exists:media,id'],
             'slides.*.badge' => ['nullable', 'string', 'max:80'],
             'slides.*.heading' => ['required', 'string', 'max:160'],

@@ -7,7 +7,9 @@ use App\Http\Requests\Api\Guest\StoreGuestRegistrationRequest;
 use App\Models\Customer;
 use App\Models\User;
 use App\Services\Referrals\ReferralService;
+use App\Support\CustomerProfileFields;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
@@ -27,6 +29,15 @@ class GuestRegistrationController extends Controller
                     new OA\Property(property: 'lastname', type: 'string', example: 'Joseph'),
                     new OA\Property(property: 'email', type: 'string', format: 'email', example: 'maya@example.com'),
                     new OA\Property(property: 'phone', type: 'string', nullable: true, example: '2645550000'),
+                    new OA\Property(property: 'gender', type: 'string', nullable: true),
+                    new OA\Property(property: 'address', type: 'string', nullable: true),
+                    new OA\Property(property: 'city', type: 'string', nullable: true),
+                    new OA\Property(property: 'state', type: 'string', nullable: true),
+                    new OA\Property(property: 'zip_code', type: 'string', nullable: true),
+                    new OA\Property(property: 'latitude', type: 'number', format: 'double', nullable: true),
+                    new OA\Property(property: 'longitude', type: 'number', format: 'double', nullable: true),
+                    new OA\Property(property: 'country', type: 'string', nullable: true),
+                    new OA\Property(property: 'dob', type: 'string', format: 'date', nullable: true),
                     new OA\Property(property: 'password', type: 'string', format: 'password', example: 'secret123'),
                     new OA\Property(property: 'password_confirmation', type: 'string', format: 'password', example: 'secret123'),
                     new OA\Property(property: 'device_name', type: 'string', example: 'itsawrapweb'),
@@ -35,7 +46,11 @@ class GuestRegistrationController extends Controller
             )
         ),
         responses: [
-            new OA\Response(response: 201, description: 'Customer account created'),
+            new OA\Response(response: 201, description: 'Customer account created', content: new OA\JsonContent(properties: [
+                new OA\Property(property: 'user', ref: '#/components/schemas/User'),
+                new OA\Property(property: 'customer', ref: '#/components/schemas/Customer'),
+                new OA\Property(property: 'token', type: 'string'),
+            ])),
             new OA\Response(response: 422, description: 'Validation error or invalid referral code'),
         ]
     )]
@@ -59,10 +74,9 @@ class GuestRegistrationController extends Controller
                 'name' => trim($validated['firstname'].' '.$validated['lastname']),
                 'firstname' => $validated['firstname'],
                 'lastname' => $validated['lastname'],
-                'phone' => $validated['phone'] ?? null,
                 'email' => $validated['email'],
                 'source' => 'web-customer',
-            ]);
+            ] + Arr::only($validated, CustomerProfileFields::KEYS));
 
             $referrals->ensureCodeForUser($user);
             $referral = $referrals->recordRegistrationReferral($user, $referralCode);

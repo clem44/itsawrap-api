@@ -27,6 +27,8 @@ class CustomerAuthApiTest extends TestCase
             'lastname' => 'Carter',
             'email' => 'alex@example.com',
             'phone' => '555-0100',
+            'city' => 'The Valley',
+            'country' => 'Anguilla',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'device_name' => 'itsawrapweb',
@@ -47,6 +49,8 @@ class CustomerAuthApiTest extends TestCase
             'user_id' => $userId,
             'email' => 'alex@example.com',
             'source' => 'web-customer',
+            'city' => 'The Valley',
+            'country' => 'Anguilla',
         ]);
     }
 

@@ -234,6 +234,8 @@ Behavior:
 
 - Only returns a slider when the slider itself is active.
 - Only active slides are included.
+- Slides default to `visible_to: all` and appear for both clients. Slides marked `mobile` or `browser` appear only for that client. Mobile apps request their slides with `?client=mobile`; a mobile browser still uses `browser` unless it explicitly sends `client=mobile`.
+- `client` accepts only `browser` or `mobile`; other values return `422`.
 - Slides and their buttons are ordered by `sort_order`, then by `id`.
 - Returns `404` when the slug is unknown or the matching slider is inactive.
 - Hero images use the `hero_image` media tag. `media` is `null` when a slide has no image.
@@ -243,6 +245,8 @@ Example request:
 ```http
 GET /api/guest/sliders/homepage-main
 ```
+
+Mobile app request: `GET /api/guest/sliders/homepage-main?client=mobile`
 
 Example response:
 
@@ -259,6 +263,7 @@ Example response:
       "id": 10,
       "sort_order": 0,
       "is_active": true,
+      "visible_to": "all",
       "badge": "Featured special",
       "heading": "Taste the authentic wrap",
       "body": "Fresh ingredients wrapped daily.",
@@ -413,6 +418,8 @@ Returns delivery windows for today in restaurant timezone, with availability fla
 
 Creates a guest customer and tags it with `source = guest-web`.
 
+Optional customer profile fields are `gender`, `address`, `city`, `state`, `zip_code`, `latitude`, `longitude`, `country`, and `dob` (`YYYY-MM-DD`). Coordinates must be within geographic ranges; dates of birth cannot be in the future. These fields are stored on `customers`, not `users`.
+
 Typical request:
 
 ```json
@@ -443,6 +450,8 @@ Request:
 ```
 
 `referral_code` is optional. When supplied, referral attribution and reward progress are handled by referral services.
+
+The same optional customer profile fields accepted by `POST /api/guest/customers` can be included here. Registration creates a `users` account and a linked `customers` record in one transaction.
 
 ### `POST /api/guest/orders`
 
@@ -506,7 +515,8 @@ Looks up a guest order status/detail response by public order number and valid l
 
 Require customer token.
 
-- `PATCH /api/me/profile` updates the authenticated customer's `firstname`, `lastname`, and/or `phone`.
+- `GET /api/me/profile` returns the authenticated user's name and linked customer profile fields.
+- `PATCH /api/me/profile` updates the authenticated customer's name and/or customer profile fields.
 - `PUT /api/me/password` changes the authenticated customer's password after verifying their current password.
 - `GET /api/me/rewards` returns the authenticated customer's purchase/referral reward summary.
 - `GET /api/me/referral-code` returns the customer's referral link/code data.
@@ -520,6 +530,8 @@ Require customer token.
 `PATCH /api/me/profile`
 
 Send at least one field. Names are written to both the authenticated `users` row and its linked `customers` row; `name` on the customer row is regenerated from the first and last name. Phone is stored on the linked customer row.
+
+The update also accepts `gender`, `address`, `city`, `state`, `zip_code`, `latitude`, `longitude`, `country`, and `dob` (`YYYY-MM-DD`). The response and `GET /api/me/profile` return these fields. A customer account without a linked `customers` row receives null profile fields until its first profile update or order.
 
 ```json
 {
@@ -899,6 +911,14 @@ Returns active/orderable bundles with bundle items and option value selections. 
 Returns currently active customer-facing offers. Offer management is mostly admin CMS.
 
 ## Staff Orders and POS Endpoints
+
+### Customer search
+
+- `GET /api/customers?search=<term>` searches customer `name`, `phone`, and `email` for a partial match.
+- Requires a Sanctum Bearer token for a staff or admin user. Customer and driver tokens receive `403`.
+- Returns a JSON array of matching customer records, including `id` for the POS order's `customer_id`. There is no pagination; omitting `search` returns all customers.
+
+Example: `GET /api/customers?search=smith` with `Authorization: Bearer <token>`.
 
 ### Orders
 
@@ -1487,6 +1507,8 @@ Fields:
 - `phone`
 - `source`
 - `user_id`
+- `gender`, `address`, `city`, `state`, `zip_code`, `country`, `dob`
+- `latitude`, `longitude` (decimal degrees)
 
 Relationships:
 

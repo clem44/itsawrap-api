@@ -19,7 +19,25 @@ class Customer extends Model
         'email',
         'user_id',
         'source',
+        'gender',
+        'address',
+        'city',
+        'state',
+        'zip_code',
+        'latitude',
+        'longitude',
+        'country',
+        'dob',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
+            'dob' => 'date:Y-m-d',
+        ];
+    }
 
     public function orders(): HasMany
     {

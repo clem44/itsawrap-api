@@ -4,6 +4,7 @@
 @section('header', 'Hero Slider Builder')
 
 @section('content')
+    <p class="mb-4 text-sm text-gray-600">Choose All, Mobile app, or Browser for each slide. Mobile apps request their slides with <code>?client=mobile</code>; browser requests use the default.</p>
     <div id="hero-slider-builder"></div>
 @endsection
 

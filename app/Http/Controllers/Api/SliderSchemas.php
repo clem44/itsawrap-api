@@ -17,11 +17,12 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Schema(
     schema: 'Slide',
-    required: ['id', 'sort_order', 'heading', 'text_alignment', 'overlay_color', 'overlay_opacity', 'transition', 'transition_ms', 'buttons'],
+    required: ['id', 'sort_order', 'visible_to', 'heading', 'text_alignment', 'overlay_color', 'overlay_opacity', 'transition', 'transition_ms', 'buttons'],
     properties: [
         new OA\Property(property: 'id', type: 'integer'),
         new OA\Property(property: 'sort_order', type: 'integer', example: 0),
         new OA\Property(property: 'is_active', type: 'boolean', example: true),
+        new OA\Property(property: 'visible_to', type: 'string', enum: ['all', 'mobile', 'browser'], example: 'all'),
         new OA\Property(property: 'badge', type: 'string', nullable: true, example: 'Featured Special'),
         new OA\Property(property: 'heading', type: 'string', example: 'Taste the Authentic Wrap'),
         new OA\Property(property: 'body', type: 'string', nullable: true),

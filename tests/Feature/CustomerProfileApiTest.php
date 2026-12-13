@@ -34,7 +34,7 @@ class CustomerProfileApiTest extends TestCase
             'lastname' => 'Baptiste',
             'phone' => '264-555-0199',
         ])->assertOk()
-            ->assertExactJson([
+            ->assertJson([
                 'firstname' => 'Jordan',
                 'lastname' => 'Baptiste',
                 'phone' => '264-555-0199',
@@ -70,7 +70,7 @@ class CustomerProfileApiTest extends TestCase
 
         $this->patchJson('/api/me/profile', ['phone' => null])
             ->assertOk()
-            ->assertExactJson([
+            ->assertJson([
                 'firstname' => 'Alex',
                 'lastname' => 'Carter',
                 'phone' => null,
@@ -80,6 +80,59 @@ class CustomerProfileApiTest extends TestCase
             'user_id' => $user->id,
             'phone' => null,
         ]);
+    }
+
+    public function test_a_customer_can_read_and_update_extended_profile_fields(): void
+    {
+        $user = $this->makeCustomerUser();
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/me/profile')
+            ->assertOk()
+            ->assertJsonPath('firstname', 'Alex')
+            ->assertJsonPath('address', null);
+
+        $this->patchJson('/api/me/profile', [
+            'gender' => 'female',
+            'address' => 'Main Road',
+            'city' => 'The Valley',
+            'state' => 'Anguilla',
+            'zip_code' => 'AI-2640',
+            'country' => 'Anguilla',
+            'latitude' => 18.2208,
+            'longitude' => -63.0686,
+            'dob' => '1990-01-02',
+        ])->assertOk()
+            ->assertJsonPath('address', 'Main Road')
+            ->assertJsonPath('dob', '1990-01-02');
+
+        $this->assertDatabaseHas('customers', [
+            'user_id' => $user->id,
+            'gender' => 'female',
+            'address' => 'Main Road',
+            'city' => 'The Valley',
+            'state' => 'Anguilla',
+            'zip_code' => 'AI-2640',
+            'country' => 'Anguilla',
+            'dob' => '1990-01-02',
+        ]);
+
+        $this->getJson('/api/me/profile')
+            ->assertOk()
+            ->assertJsonPath('latitude', '18.2208000')
+            ->assertJsonPath('longitude', '-63.0686000');
+    }
+
+    public function test_extended_profile_rejects_invalid_coordinates_and_future_birth_date(): void
+    {
+        Sanctum::actingAs($this->makeCustomerUser());
+
+        $this->patchJson('/api/me/profile', [
+            'latitude' => 91,
+            'longitude' => -181,
+            'dob' => now()->addDay()->toDateString(),
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['latitude', 'longitude', 'dob']);
     }
 
     public function test_a_customer_can_change_their_password_when_the_current_password_is_correct(): void

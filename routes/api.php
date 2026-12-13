@@ -94,6 +94,7 @@ Route::middleware(['auth:sanctum', 'customer'])->prefix('me')->group(function ()
     // discover a valid id at all. BranchController::index exposes nothing
     // beyond name/address/phone/active, so it's safe to reuse here as-is.
     Route::get('/branches', [BranchController::class, 'index']);
+    Route::get('/profile', [CustomerProfileController::class, 'show']);
     Route::patch('/profile', [CustomerProfileController::class, 'update']);
     Route::put('/password', [CustomerProfileController::class, 'updatePassword']);
     Route::get('/rewards', [CustomerRewardController::class, 'me']);
