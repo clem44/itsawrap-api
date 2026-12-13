@@ -239,6 +239,7 @@ Behavior:
 - Slides and their buttons are ordered by `sort_order`, then by `id`.
 - Returns `404` when the slug is unknown or the matching slider is inactive.
 - Hero images use the `hero_image` media tag. `media` is `null` when a slide has no image.
+- `heading` is `null` when a slide has no heading.
 
 Example request:
 
@@ -520,6 +521,22 @@ Require customer token.
 - `PUT /api/me/password` changes the authenticated customer's password after verifying their current password.
 - `GET /api/me/rewards` returns the authenticated customer's purchase/referral reward summary.
 - `GET /api/me/referral-code` returns the customer's referral link/code data.
+
+For referral reward progress, use `GET /api/me/rewards` with the customer's Sanctum bearer token. The values are nested under `referral_loyalty`:
+
+```json
+{
+  "referral_loyalty": {
+    "required_referrals": 6,
+    "qualified_referrals": 3,
+    "progress_quantity": 3,
+    "rewards_available": 0,
+    "reward_category": { "id": 1, "name": "Wraps" }
+  }
+}
+```
+
+`required_referrals` is the active program's threshold, `progress_quantity` is progress toward the next reward, and `reward_category` is the category eligible for the referrer reward. `qualified_referrals` is the current qualified total. `referral_loyalty` is `null` when no referral program is active. These fields are not returned by `GET /api/me/referral-code`, which supplies only the code and share URL.
 - `GET /api/me/offers` returns active offers available to customers.
 - `GET /api/me/bundles` returns active bundles.
 - `GET /api/me/delivery-windows/today` returns customer delivery windows.
