@@ -413,7 +413,7 @@ class HeroSliderBuilderInstance {
                 visible_to: slide.visible_to || 'all',
                 media_id: slide.media?.id || null,
                 badge: slide.badge || null,
-                heading: slide.heading,
+                heading: slide.heading || null,
                 body: slide.body || null,
                 text_alignment: slide.text_alignment,
                 overlay_color: slide.overlay_color,
@@ -503,7 +503,7 @@ class HeroSliderBuilderInstance {
                 ${mediaUrl ? '' : `<div class="hsb__stage-empty">${icon('image')}<strong>Choose an image to begin</strong><span>The media picker accepts JPG, PNG, GIF, WebP, and HEIC.</span></div>`}
                 <div class="hsb__copy ${mediaUrl ? '' : 'is-hidden'}">
                     ${slide.badge ? `<span class="hsb__eyebrow">${escapeHtml(slide.badge)}</span>` : ''}
-                    <h2>${escapeHtml(slide.heading || 'Untitled slide')}</h2>
+                    ${slide.heading ? `<h2>${escapeHtml(slide.heading)}</h2>` : ''}
                     ${slide.body ? `<p>${escapeHtml(slide.body)}</p>` : ''}
                     <div class="hsb__stage-buttons">${slide.buttons.map((button) => `<span class="hsb__stage-button hsb__stage-button--${escapeHtml(button.style)}">${escapeHtml(button.label || 'Button')}</span>`).join('')}</div>
                 </div>
@@ -564,7 +564,7 @@ class HeroSliderBuilderInstance {
                     <section class="hsb__form-section">
                         <div class="hsb__section-row"><h3>Slide text content</h3><div class="hsb__segmented" aria-label="Text alignment">${['left', 'center', 'right'].map((alignment) => `<button type="button" data-hsb-action="alignment" data-alignment="${alignment}" class="${slide.text_alignment === alignment ? 'is-active' : ''}" aria-label="Align ${alignment}">${icon(`align${alignment[0].toUpperCase()}${alignment.slice(1)}`)}</button>`).join('')}</div></div>
                         <label class="hsb__field"><span>Badge / tag <small>Optional</small></span><input type="text" maxlength="80" value="${escapeHtml(slide.badge || '')}" data-hsb-field="badge" placeholder="Featured special"></label>
-                        <label class="hsb__field"><span>Main heading</span><input type="text" maxlength="160" value="${escapeHtml(slide.heading || '')}" data-hsb-field="heading"></label>
+                        <label class="hsb__field"><span>Main heading <small>Optional</small></span><input type="text" maxlength="160" value="${escapeHtml(slide.heading || '')}" data-hsb-field="heading"></label>
                         <label class="hsb__field"><span>Body text / subtitle</span><textarea maxlength="500" rows="3" data-hsb-field="body">${escapeHtml(slide.body || '')}</textarea></label>
                         <label class="hsb__field"><span>Visible to</span><select data-hsb-field="visible_to"><option value="all" ${!slide.visible_to || slide.visible_to === 'all' ? 'selected' : ''}>All</option><option value="mobile" ${slide.visible_to === 'mobile' ? 'selected' : ''}>Mobile app</option><option value="browser" ${slide.visible_to === 'browser' ? 'selected' : ''}>Browser</option></select></label>
                         <label class="hsb__toggle-row"><span><strong>Published slide</strong><small>Show this slide in the public API</small></span><input type="checkbox" data-hsb-field="is_active" ${slide.is_active ? 'checked' : ''}><i></i></label>

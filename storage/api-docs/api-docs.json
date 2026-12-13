@@ -10692,9 +10692,23 @@
                                 "type": "string",
                                 "example": "https://itsawrap.ai/ref/SUNRA482"
                             },
+                            "reward_category": {
+                                "properties": {
+                                    "id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Wraps"
+                                    }
+                                },
+                                "type": "object",
+                                "nullable": true
+                            },
                             "required_referrals": {
                                 "type": "integer",
-                                "example": 5
+                                "example": 6
                             },
                             "qualified_referrals": {
                                 "type": "integer",
@@ -11581,7 +11595,8 @@
                     },
                     "heading": {
                         "type": "string",
-                        "example": "Taste the Authentic Wrap"
+                        "example": "Taste the Authentic Wrap",
+                        "nullable": true
                     },
                     "body": {
                         "type": "string",

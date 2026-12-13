@@ -52,7 +52,7 @@
 .hsb__stage-nav { align-items: center; display: flex; gap: .65rem; }
 .hsb__stage-nav button { background: none; border: 0; color: var(--hsb-muted); padding: .25rem; }
 .hsb__stage-nav strong { background: var(--hsb-soft); border-radius: .4rem; padding: .3rem .6rem; }
-.hsb__stage { aspect-ratio: 16 / 9; background: var(--hsb-forest-dark); border-radius: .7rem; overflow: hidden; position: relative; }
+.hsb__stage { aspect-ratio: 16 / 5; background: var(--hsb-forest-dark); border-radius: .7rem; overflow: hidden; position: relative; }
 .hsb__stage-content { align-items: center; background-color: var(--hsb-forest-dark); background-position: center; background-size: cover; display: flex; height: 100%; isolation: isolate; padding: clamp(2rem, 6vw, 5rem); position: relative; width: 100%; }
 .hsb__stage-content--animate-fade { animation: hsb-stage-fade var(--hsb-transition-ms) cubic-bezier(.16, 1, .3, 1); }
 .hsb__stage-content--animate-slide-left { animation: hsb-stage-left var(--hsb-transition-ms) cubic-bezier(.16, 1, .3, 1); }

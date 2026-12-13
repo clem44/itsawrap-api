@@ -30,7 +30,7 @@ class UpdateSliderRequest extends FormRequest
             'slides.*.visible_to' => ['required', Rule::in([Slide::VISIBLE_TO_ALL, Slide::VISIBLE_TO_BROWSER, Slide::VISIBLE_TO_MOBILE])],
             'slides.*.media_id' => ['required', 'integer', 'exists:media,id'],
             'slides.*.badge' => ['nullable', 'string', 'max:80'],
-            'slides.*.heading' => ['required', 'string', 'max:160'],
+            'slides.*.heading' => ['nullable', 'string', 'max:160'],
             'slides.*.body' => ['nullable', 'string', 'max:500'],
             'slides.*.text_alignment' => ['required', Rule::in(['left', 'center', 'right'])],
             'slides.*.overlay_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],

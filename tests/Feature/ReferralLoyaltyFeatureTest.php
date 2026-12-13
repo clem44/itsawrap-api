@@ -307,7 +307,7 @@ class ReferralLoyaltyFeatureTest extends TestCase
         $referralProgram = ReferralProgram::query()->create([
             'name' => 'Referral Loyalty',
             'is_active' => true,
-            'required_referrals' => 5,
+            'required_referrals' => 6,
             'reward_category_id' => $category->id,
             'reward_quantity' => 1,
         ]);
@@ -329,8 +329,11 @@ class ReferralLoyaltyFeatureTest extends TestCase
             ->assertJsonPath('programs.0.name', 'Buy 6 Get 1 Free')
             ->assertJsonPath('purchase_loyalty.programs.0.name', 'Buy 6 Get 1 Free')
             ->assertJsonPath('referral_loyalty.name', 'Referral Loyalty')
-            ->assertJsonPath('referral_loyalty.required_referrals', 5)
+            ->assertJsonPath('referral_loyalty.required_referrals', 6)
+            ->assertJsonPath('referral_loyalty.reward_category.id', $category->id)
+            ->assertJsonPath('referral_loyalty.reward_category.name', 'Wraps')
             ->assertJsonPath('referral_loyalty.qualified_referrals', 3)
+            ->assertJsonPath('referral_loyalty.progress_quantity', 3)
             ->assertJsonPath('referral_loyalty.rewards_available', 0)
             ->assertJsonPath('total_rewards_available', 1);
     }

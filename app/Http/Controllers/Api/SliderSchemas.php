@@ -24,7 +24,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'is_active', type: 'boolean', example: true),
         new OA\Property(property: 'visible_to', type: 'string', enum: ['all', 'mobile', 'browser'], example: 'all'),
         new OA\Property(property: 'badge', type: 'string', nullable: true, example: 'Featured Special'),
-        new OA\Property(property: 'heading', type: 'string', example: 'Taste the Authentic Wrap'),
+        new OA\Property(property: 'heading', type: 'string', nullable: true, example: 'Taste the Authentic Wrap'),
         new OA\Property(property: 'body', type: 'string', nullable: true),
         new OA\Property(property: 'text_alignment', type: 'string', enum: ['left', 'center', 'right']),
         new OA\Property(property: 'overlay_color', type: 'string', example: '#000000'),

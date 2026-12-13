@@ -223,6 +223,55 @@ class HeroSliderFeatureTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_save_slides_without_headings(): void
+    {
+        $slider = Slider::query()->create([
+            'name' => 'Homepage Main Carousel',
+            'slug' => 'homepage-main',
+        ]);
+        $existingSlide = $slider->slides()->create([
+            'sort_order' => 0,
+            'heading' => 'Old heading',
+        ]);
+        $media = $this->makeMedia('heading-optional.jpg');
+
+        $slidePayload = [
+            'sort_order' => 0,
+            'is_active' => true,
+            'visible_to' => Slide::VISIBLE_TO_ALL,
+            'media_id' => $media->id,
+            'text_alignment' => 'left',
+            'overlay_color' => '#000000',
+            'overlay_opacity' => 45,
+            'transition' => 'fade',
+            'transition_ms' => 500,
+            'buttons' => [],
+        ];
+
+        $this->actingAs($this->makeAdmin())
+            ->putJson(route('admin.hero-sliders.update', $slider), [
+                'name' => 'Homepage Main Carousel',
+                'is_active' => true,
+                'autoplay' => true,
+                'autoplay_interval_ms' => 5000,
+                'slides' => [
+                    ['id' => $existingSlide->id, 'heading' => null] + $slidePayload,
+                    ['sort_order' => 1] + $slidePayload,
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('slider.slides.0.heading', null)
+            ->assertJsonPath('slider.slides.1.heading', null);
+
+        $this->assertDatabaseHas('slides', ['id' => $existingSlide->id, 'heading' => null]);
+        $this->assertDatabaseCount('slides', 2);
+
+        $this->getJson('/api/guest/sliders/homepage-main')
+            ->assertOk()
+            ->assertJsonPath('slides.0.heading', null)
+            ->assertJsonPath('slides.1.heading', null);
+    }
+
     public function test_admin_can_open_the_builder_with_the_slider_payload_and_navigation(): void
     {
         Slider::query()->create([

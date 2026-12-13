@@ -699,7 +699,11 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'name', type: 'string', example: 'Referral Loyalty'),
             new OA\Property(property: 'code', type: 'string', example: 'SUNRA482'),
             new OA\Property(property: 'share_url', type: 'string', example: 'https://itsawrap.ai/ref/SUNRA482'),
-            new OA\Property(property: 'required_referrals', type: 'integer', example: 5),
+            new OA\Property(property: 'reward_category', type: 'object', nullable: true, properties: [
+                new OA\Property(property: 'id', type: 'integer', example: 1),
+                new OA\Property(property: 'name', type: 'string', example: 'Wraps'),
+            ]),
+            new OA\Property(property: 'required_referrals', type: 'integer', example: 6),
             new OA\Property(property: 'qualified_referrals', type: 'integer', example: 3),
             new OA\Property(property: 'progress_quantity', type: 'integer', example: 3),
             new OA\Property(property: 'rewards_available', type: 'integer', example: 0),

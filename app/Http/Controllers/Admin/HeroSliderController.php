@@ -52,6 +52,7 @@ class HeroSliderController extends Controller
                     : $slider->slides()->make();
 
                 $slide->fill(collect($slidePayload)->except(['id', 'media_id', 'buttons'])->all());
+                $slide->heading = $slidePayload['heading'] ?? null;
                 $slide->save();
                 $slide->syncMedia((int) $slidePayload['media_id'], Slide::IMAGE_TAG);
                 $slide->buttons()->delete();
