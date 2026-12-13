@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\CashSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 
 class CashSessionController extends Controller
@@ -68,6 +69,16 @@ class CashSessionController extends Controller
             'opening_amount' => 'numeric|min:0',
             'branch_id' => 'nullable|integer|exists:branches,id',
         ]);
+
+        $hasOpenSession = CashSession::where('user_id', $request->user()->id)
+            ->where('is_open', true)
+            ->exists();
+
+        if ($hasOpenSession) {
+            throw ValidationException::withMessages([
+                'session' => 'You already have an open cash session. Close it before opening a new one.',
+            ]);
+        }
 
         $branchId = $validated['branch_id'] ?? Branch::query()->where('name', 'Main')->value('id');
 
@@ -207,6 +218,7 @@ class CashSessionController extends Controller
     {
         $session = CashSession::where('user_id', $request->user()->id)
             ->where('is_open', true)
+            ->latest('opened_at')
             ->first();
 
         return response()->json($session?->load(['user', 'branch', 'orders', 'withdrawals']));
