@@ -66,7 +66,17 @@ class MealDealController extends Controller
         ]);
     }
 
-    #[OA\Post(path: '/guest/meal-deals/quote', summary: 'Quote configured Meal Deals', tags: ['Meal Deals'], responses: [new OA\Response(response: 200, description: 'Server calculated deal prices'), new OA\Response(response: 422, description: 'Invalid selection')])]
+    #[OA\Post(path: '/guest/meal-deals/quote', summary: 'Quote configured Meal Deals', tags: ['Meal Deals'], responses: [
+        new OA\Response(response: 200, description: 'Server calculated deal prices and option savings', content: new OA\JsonContent(properties: [
+            new OA\Property(property: 'meal_deals', type: 'array', items: new OA\Items(type: 'object', properties: [
+                new OA\Property(property: 'option_savings', type: 'number', format: 'float', description: 'Per-unit savings from explicitly discounted option choices.'),
+            ])),
+            new OA\Property(property: 'subtotal', type: 'number', format: 'float'),
+            new OA\Property(property: 'service_charge', type: 'number', format: 'float'),
+            new OA\Property(property: 'option_savings', type: 'number', format: 'float', description: 'Total option savings across all quoted Meal Deal quantities.'),
+        ])),
+        new OA\Response(response: 422, description: 'Invalid selection'),
+    ])]
     public function quote(Request $request, MealDealSelectionService $selections): JsonResponse
     {
         $validated = $request->validate([
@@ -84,6 +94,7 @@ class MealDealController extends Controller
             'meal_deals' => $priced->map(fn (array $deal) => collect($deal)->except('items')->all())->values(),
             'subtotal' => round($priced->sum(fn (array $deal) => ($deal['base_price'] + $deal['extras_price']) * $deal['quantity']), 2),
             'service_charge' => round($priced->sum(fn (array $deal) => $deal['service_charge'] * $deal['quantity']), 2),
+            'option_savings' => round($priced->sum(fn (array $deal) => $deal['option_savings'] * $deal['quantity']), 2),
         ]);
     }
 }

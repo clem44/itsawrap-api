@@ -213,6 +213,7 @@ class GuestOrderController extends Controller
                 'quantity' => $deal->quantity,
                 'base_price' => $deal->base_price,
                 'extras_price' => $deal->extras_price,
+                'option_savings' => $deal->optionSavings(),
                 'service_charge' => $deal->service_charge,
                 'selections' => $deal->selections,
             ])->values()->all(),

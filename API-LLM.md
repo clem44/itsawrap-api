@@ -333,6 +333,8 @@ Returns available Meal Deals and the item/option structure needed to build a cli
 
 Each entry in `eligible_items[*].item_options` is a Meal Deal selection group. Use its `meal_deal_key` as a key in the order or quote `selections` object. A value in `item_option_values` may contain `option_dependency`; when it is not `null`, selecting that parent value should reveal `option_dependency.child_option`.
 
+For each eligible item's top-level selection group, `item_option_values[*].price` is the amount added to the Meal Deal base price for that choice. `regular_price` is its normal price for that item (from `item_option_values.price`, falling back to `option_values.price` when the item has no matching option value). `savings` is `max(0, regular_price - price)` when an explicit Meal Deal price was configured; otherwise it is `0`. Prices and savings are per unit. The optional `selection_groups[*].prices` map exposes configured Meal Deal prices keyed by option-value ID, but clients should display the resolved prices under `eligible_items` for the chosen item. `marketing_max_saving` remains a separate, manually configured callout.
+
 Example dependency shape for Steak -> Temperature:
 
 ```json
@@ -349,7 +351,9 @@ Example dependency shape for Steak -> Temperature:
         "id": 12,
         "name": "Steak"
       },
-      "price": 0,
+      "price": 11,
+      "regular_price": 12,
+      "savings": 1,
       "option_dependency": {
         "parent_option_value_id": 12,
         "child_option": {
@@ -409,7 +413,9 @@ Validates and prices Meal Deal selections. The authenticated customer equivalent
 }
 ```
 
-The same `meal_deals` array can be included in guest or customer order creation. Selection keys map to arrays of item IDs or option-value IDs. For a dependent option, submit the child value ID under the child option's `meal_deal_key`; the server persists its `parent_option_value_id` on the resulting order item option.
+The response includes `meal_deals[*].base_price`, `extras_price`, and `option_savings` per Meal Deal unit. Selected top-level option choices in `meal_deals[*].selections` include their charged `price`, `regular_price`, and `savings`. The top-level `option_savings` totals the savings on explicitly priced option choices across all quoted quantities. An explicit deal price of `0` is valid; choices without an override keep their existing included-or-regular group pricing. `option_savings` is not a comparison of the entire Meal Deal with an à la carte meal.
+
+The same `meal_deals` array can be included in guest or customer order creation. Selection keys map to arrays of item IDs or option-value IDs; clients do not submit prices. For a dependent option, submit the child value ID under the child option's `meal_deal_key`; the server persists its `parent_option_value_id` on the resulting order item option. Guest and customer order responses include `meal_deals[*].option_savings` per unit. Guest order responses also expose the purchase-time `selections` snapshot with charged price, regular price, and savings for selected top-level option choices.
 
 ### `GET /api/guest/delivery-windows/today`
 

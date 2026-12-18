@@ -21,6 +21,7 @@
         'expanded' => true,
         'allow_duplicates' => (bool) ($group['allow_duplicates'] ?? false),
         'paid_extra' => (bool) ($group['paid_extra'] ?? false),
+        'prices' => collect($group['prices'] ?? [])->mapWithKeys(fn ($price, $id) => [(string) $id => $price])->all(),
         'dependencies' => collect($group['dependencies'] ?? [])->map(fn ($dependency, $dependencyIndex) => [
             ...$dependency,
             'uid' => "old-{$index}-dependency-{$dependencyIndex}",
@@ -107,6 +108,7 @@
                     option_id: group.option_id ? String(group.option_id) : '',
                     category_id: group.category_id ? String(group.category_id) : '',
                     allowed_ids: (group.allowed_ids || []).map(String),
+                    prices: Object.fromEntries(Object.entries(group.prices || {}).map(([id, price]) => [String(id), price])),
                     dependencies: (group.dependencies || []).map(dependency => ({
                         ...dependency,
                         uid: `d-${++this.groupUidSeed}`,
@@ -139,7 +141,7 @@
             else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
         },
         addMealDealGroup() {
-            this.deal.selection_groups.push({ uid: `g-${++this.groupUidSeed}`, kind: 'option', option_id: '', category_id: '', allowed_ids: [], min: 1, max: 1, allow_duplicates: false, paid_extra: false, dependencies: [], expanded: true });
+            this.deal.selection_groups.push({ uid: `g-${++this.groupUidSeed}`, kind: 'option', option_id: '', category_id: '', allowed_ids: [], prices: {}, min: 1, max: 1, allow_duplicates: false, paid_extra: false, dependencies: [], expanded: true });
         },
         startDraggingGroup(index, event) {
             this.draggedGroupIndex = index;
@@ -180,8 +182,8 @@
             const term = (group.search || '').trim().toLowerCase();
             return term ? choices.filter(choice => choice.name.toLowerCase().includes(term)) : choices;
         },
-        changeGroupSource(group) { group.option_id = ''; group.category_id = ''; group.allowed_ids = []; group.dependencies = []; },
-        changeGroupOption(group) { group.allowed_ids = []; group.dependencies = []; },
+        changeGroupSource(group) { group.option_id = ''; group.category_id = ''; group.allowed_ids = []; group.prices = {}; group.dependencies = []; },
+        changeGroupOption(group) { group.allowed_ids = []; group.prices = {}; group.dependencies = []; },
         dependencyFor(group, parentChoiceId) {
             return (group.dependencies || []).find(dependency => String(dependency.parent_choice_id) === String(parentChoiceId));
         },
@@ -198,7 +200,7 @@
             this.pruneGroupDependencies(group);
             const key = this.dependencyPanelKey(group, parentChoiceId);
             if (group.allowed_ids.includes(String(parentChoiceId))) this.dependencyPanels[key] = true;
-            else delete this.dependencyPanels[key];
+            else { delete this.dependencyPanels[key]; delete group.prices[String(parentChoiceId)]; }
         },
         availableDependencyOptions(group) {
             return this.optionChoices.filter(option => String(option.id) !== String(group.option_id) && option.values.length);
@@ -334,7 +336,7 @@
         <div id="meal-deal-dialog" v-show="modalOpen" v-cloak class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="meal-deal-modal-title" @keydown.esc="closeMealDealModal()" @keydown.tab="trapMealDealFocus($event)">
             <div class="flex min-h-screen items-center justify-center p-4 sm:p-6">
                 <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" @click="closeMealDealModal()"></div>
-                <div class="relative w-full max-w-5xl overflow-hidden rounded-2xl bg-[var(--color-forest)] text-white shadow-xl" @click.stop>
+                <div class="relative w-full max-w-4xl overflow-hidden rounded-2xl bg-[var(--color-forest)] text-white shadow-xl" @click.stop>
                     <form method="POST" :action="modalAction" class="flex max-h-[calc(100vh-2rem)] flex-col sm:max-h-[calc(100vh-3rem)]" @invalid.capture="revealInvalidChoices()">
                         @csrf
                         <input v-if="modalMode === 'edit'" type="hidden" name="_method" value="PUT">
@@ -412,10 +414,10 @@
                                                                 class="flex shrink-0 items-center gap-2 rounded-md p-2 text-xs text-white/65 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-2 sm:py-1"
                                                                 :aria-expanded="isDependencyPanelExpanded(group, choice.id)"
                                                                 :aria-controls="`meal-deal-dependency-${group.uid}-${choice.id}`"
-                                                                :aria-label="dependencyOptionFor(group, choice.id) ? `Edit ${dependencyOptionFor(group, choice.id).title || dependencyOptionFor(group, choice.id).name} dependency for ${choice.name}` : `Set dependent option for ${choice.name}`"
+                                                                :aria-label="dependencyOptionFor(group, choice.id) ? `Edit deal price and ${dependencyOptionFor(group, choice.id).title || dependencyOptionFor(group, choice.id).name} dependency for ${choice.name}` : `Set deal price or dependency for ${choice.name}`"
                                                                 @click="toggleDependencyPanel(group, choice.id)"
                                                             >
-                                                                <span class="hidden sm:inline" v-text="dependencyOptionFor(group, choice.id)?.title || dependencyOptionFor(group, choice.id)?.name || 'Set dependent option'"></span>
+                                                                <span class="hidden sm:inline" v-text="dependencyOptionFor(group, choice.id)?.title || dependencyOptionFor(group, choice.id)?.name || 'Set deal price or dependency'"></span>
                                                                 <span v-if="dependencyOptionFor(group, choice.id)" class="h-2 w-2 rounded-full bg-[var(--color-sage-light)] sm:hidden" aria-hidden="true"></span>
                                                                 <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="isDependencyPanelExpanded(group, choice.id) ? 'rotate-90' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 18 6-6-6-6"/></svg>
                                                             </button>
@@ -426,6 +428,9 @@
                                                             :id="`meal-deal-dependency-${group.uid}-${choice.id}`"
                                                             class="border-t border-white/10 bg-white/5 px-3 py-3"
                                                         >
+                                                            <label class="mb-3 block text-xs text-white/70">Deal price <span class="text-white/50">(blank uses the group price)</span>
+                                                                <input v-model="group.prices[String(choice.id)]" type="number" min="0" max="99999.99" step="0.01" class="mt-1 block w-28 rounded-lg border border-white/20 bg-white/5 px-2.5 py-1.5 text-right text-sm text-white focus:border-[var(--color-sage)] focus:ring-[var(--color-sage)]">
+                                                            </label>
                                                             <template v-if="dependencyFor(group, choice.id)">
                                                                 <div class="flex items-center justify-between gap-3">
                                                                     <div class="min-w-0">
@@ -459,6 +464,9 @@
                                                 </div>
                                                 <p class="mt-1 text-xs text-white/60" v-text="`${group.allowed_ids.length} selected`"></p>
                                                 <input v-for="id in group.allowed_ids" :key="id" type="hidden" :name="`selection_groups[${index}][allowed_ids][]`" :value="id">
+                                                <template v-for="(price, valueId) in group.prices" :key="`price-${valueId}`">
+                                                    <input v-if="price !== '' && price !== null && group.allowed_ids.includes(String(valueId))" type="hidden" :name="`selection_groups[${index}][prices][${valueId}]`" :value="price">
+                                                </template>
                                                 <template v-for="(dependency, dependencyIndex) in group.dependencies" :key="dependency.uid">
                                                     <input type="hidden" :name="`selection_groups[${index}][dependencies][${dependencyIndex}][parent_choice_id]`" :value="dependency.parent_choice_id">
                                                     <input type="hidden" :name="`selection_groups[${index}][dependencies][${dependencyIndex}][option_id]`" :value="dependency.option_id">

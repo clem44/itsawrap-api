@@ -294,6 +294,22 @@ class CustomerOrderController extends Controller
                 'quantity' => $orderItem->quantity,
                 'comment' => $orderItem->comment,
                 'line_total' => $orderItem->lineTotal(),
+                'is_reward_item' => (bool) $orderItem->is_reward_item,
+                // What the line would have cost had it not been redeemed
+                // for free (`RewardService`/`ReferralService` set this to
+                // the line's undiscounted total at redemption time) — null
+                // on a plain, non-reward line.
+                'reward_discount_amount' => $orderItem->is_reward_item ? $orderItem->reward_discount_amount : null,
+                // Which kind of reward paid for this line: a purchase
+                // loyalty program (`reward_program_id`) or a referral
+                // program / new-customer welcome reward (`referral_program_id`).
+                // Null for a plain line.
+                'reward_type' => match (true) {
+                    ! $orderItem->is_reward_item => null,
+                    $orderItem->referral_program_id !== null => 'referral',
+                    $orderItem->reward_program_id !== null => 'purchase',
+                    default => null,
+                },
                 'options' => $orderItem->orderItemOptions->map(fn ($option): array => [
                     'option_value_id' => $option->option_value_id,
                     'name' => $option->optionValue?->name,
@@ -308,6 +324,7 @@ class CustomerOrderController extends Controller
                 'quantity' => $deal->quantity,
                 'base_price' => $deal->base_price,
                 'extras_price' => $deal->extras_price,
+                'option_savings' => $deal->optionSavings(),
             ])->values()->all(),
         ];
     }

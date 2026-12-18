@@ -10,6 +10,8 @@ use Illuminate\Support\Collection;
 
 class MealDealAvailability
 {
+    public function __construct(private readonly MealDealChoicePricing $choicePricing) {}
+
     /**
      * @return array{selection_groups: array<int, array<string, mixed>>, eligible_items: array<int, array<string, mixed>>, issues: array<int, string>}
      */
@@ -25,7 +27,7 @@ class MealDealAvailability
             ->where('active', true)
             ->when($deal->primary_item_id, fn ($query) => $query->whereKey($deal->primary_item_id),
                 fn ($query) => $query->where('menu_visible', true))
-            ->with('category')->orderBy('name')->get();
+            ->with(['category', 'itemOptions.itemOptionValues'])->orderBy('name')->get();
 
         $issues = [];
         if ($items->isEmpty()) {
@@ -87,7 +89,7 @@ class MealDealAvailability
 
     private function presentItem(Item $item, MealDeal $deal, array $groups, array $choiceSets, Collection $dependencyOptions): array
     {
-        $options = collect($groups)->map(function (array $group) use ($choiceSets, $dependencyOptions): array {
+        $options = collect($groups)->map(function (array $group) use ($item, $choiceSets, $dependencyOptions): array {
             $kind = $group['kind'] ?? 'option';
             $key = $group['key'];
             $choices = $choiceSets[$key];
@@ -103,8 +105,12 @@ class MealDealAvailability
                 'max' => (int) $group['max'],
                 'allow_duplicates' => (bool) ($group['allow_duplicates'] ?? false),
                 'type' => (int) $group['max'] > 1 ? 'multiple' : 'single',
-                'item_option_values' => $choices->map(function ($choice) use ($key, $group, $kind, $dependencyOptions) {
+                'item_option_values' => $choices->map(function ($choice) use ($item, $key, $group, $kind, $dependencyOptions) {
                     $choice->includePrimaryImageMedia();
+                    $pricing = $kind === 'option'
+                        ? $this->choicePricing->forOption($item, $group, $choice)
+                        : ['price' => ($group['paid_extra'] ?? false) ? (float) $choice->cost : 0.0,
+                            'regular_price' => (float) $choice->cost, 'savings' => 0.0];
                     $dependency = collect($group['dependencies'] ?? [])->first(
                         fn (array $candidate) => (int) $candidate['parent_choice_id'] === (int) $choice->id
                     );
@@ -118,7 +124,7 @@ class MealDealAvailability
                             'primary_image_url' => $choice->primary_image_url,
                             'primary_media' => $choice->primary_media,
                         ],
-                        'price' => ($group['paid_extra'] ?? false) ? (float) ($kind === 'item' ? $choice->cost : $choice->price) : 0,
+                        ...$pricing,
                         'option_dependency' => $dependency
                             ? $this->presentDependency($dependency, $choice, $dependencyOptions)
                             : null,

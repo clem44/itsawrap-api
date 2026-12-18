@@ -4791,7 +4791,42 @@
                 "operationId": "18fb1eaef9d89b84ab8c07750244d331",
                 "responses": {
                     "200": {
-                        "description": "Server calculated deal prices"
+                        "description": "Server calculated deal prices and option savings",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "meal_deals": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "option_savings": {
+                                                        "description": "Per-unit savings from explicitly discounted option choices.",
+                                                        "type": "number",
+                                                        "format": "float"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "subtotal": {
+                                            "type": "number",
+                                            "format": "float"
+                                        },
+                                        "service_charge": {
+                                            "type": "number",
+                                            "format": "float"
+                                        },
+                                        "option_savings": {
+                                            "description": "Total option savings across all quoted Meal Deal quantities.",
+                                            "type": "number",
+                                            "format": "float"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
                     },
                     "422": {
                         "description": "Invalid selection"
@@ -9370,6 +9405,14 @@
                         "type": "boolean",
                         "example": false
                     },
+                    "prices": {
+                        "description": "Optional Meal Deal prices keyed by allowed option value ID. Omitted values use the group pricing rule.",
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "number",
+                            "format": "float"
+                        }
+                    },
                     "allowed_ids": {
                         "type": "array",
                         "items": {
@@ -9566,6 +9609,18 @@
                         "type": "number",
                         "format": "float",
                         "example": 0
+                    },
+                    "regular_price": {
+                        "description": "Regular price for this eligible item and choice.",
+                        "type": "number",
+                        "format": "float",
+                        "example": 12
+                    },
+                    "savings": {
+                        "description": "Difference from regular price when an explicit Meal Deal price is set.",
+                        "type": "number",
+                        "format": "float",
+                        "example": 1
                     },
                     "option_dependency": {
                         "description": "Present when this choice triggers a dependent option; otherwise null.",
@@ -9834,6 +9889,11 @@
                     },
                     "extras_price": {
                         "type": "string"
+                    },
+                    "option_savings": {
+                        "description": "Per-unit savings from explicitly discounted option choices.",
+                        "type": "number",
+                        "format": "float"
                     },
                     "service_charge": {
                         "type": "string"

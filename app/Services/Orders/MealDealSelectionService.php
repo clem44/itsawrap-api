@@ -7,11 +7,15 @@ use App\Models\MealDeal;
 use App\Models\Option;
 use App\Models\OptionValue;
 use App\Services\MealDeals\MealDealAvailability;
+use App\Services\MealDeals\MealDealChoicePricing;
 use Illuminate\Validation\ValidationException;
 
 class MealDealSelectionService
 {
-    public function __construct(private readonly MealDealAvailability $availability) {}
+    public function __construct(
+        private readonly MealDealAvailability $availability,
+        private readonly MealDealChoicePricing $choicePricing,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $selection
@@ -57,6 +61,7 @@ class MealDealSelectionService
         $chosen = [];
         $primaryOptions = [];
         $extrasPrice = 0.0;
+        $optionSavings = 0.0;
         $snapshot = ['primary_item' => ['id' => $primary->id, 'name' => $primary->name]];
         foreach ($groups as $group) {
             $key = $group['key'];
@@ -91,8 +96,10 @@ class MealDealSelectionService
                     if ($choice === null) {
                         throw ValidationException::withMessages(["{$path}.selections.{$key}" => 'A selected option value is unavailable.']);
                     }
-                    $price = ($group['paid_extra'] ?? false) ? (float) $choice->price : 0.0;
-                    $snapshot[$key][] = ['kind' => 'option', 'id' => $id, 'name' => $choice->name, 'price' => $price];
+                    $pricing = $this->choicePricing->forOption($primary, $group, $choice);
+                    $price = $pricing['price'];
+                    $optionSavings += $pricing['savings'];
+                    $snapshot[$key][] = ['kind' => 'option', 'id' => $id, 'name' => $choice->name, ...$pricing];
                     $primaryOptions[] = ['option_value_id' => $id, 'price' => $price, 'qty' => 1];
                 }
                 $extrasPrice += $price;
@@ -174,6 +181,7 @@ class MealDealSelectionService
             'item_id' => $primary->id,
             'base_price' => $base,
             'extras_price' => round($extrasPrice, 2),
+            'option_savings' => round($optionSavings, 2),
             'service_charge' => $charge,
             'selections' => $snapshot,
             'participant_client_id' => $selection['participant_client_id'] ?? null,

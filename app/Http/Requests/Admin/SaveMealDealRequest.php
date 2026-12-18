@@ -40,6 +40,8 @@ class SaveMealDealRequest extends FormRequest
             'selection_groups.*.max' => ['required', 'integer', 'min:1', 'max:20'],
             'selection_groups.*.allow_duplicates' => ['nullable', 'boolean'],
             'selection_groups.*.paid_extra' => ['nullable', 'boolean'],
+            'selection_groups.*.prices' => ['nullable', 'array'],
+            'selection_groups.*.prices.*' => ['nullable', 'numeric', 'min:0', 'max:99999.99', 'decimal:0,2'],
             'selection_groups.*.dependencies' => ['nullable', 'array'],
             'selection_groups.*.dependencies.*.parent_choice_id' => ['required', 'integer', 'exists:option_values,id'],
             'selection_groups.*.dependencies.*.option_id' => ['required', 'integer', 'exists:options,id'],
@@ -99,6 +101,11 @@ class SaveMealDealRequest extends FormRequest
         $group['allowed_ids'] = array_values(array_unique(array_map('intval', $group['allowed_ids'])));
         $group['allow_duplicates'] = (bool) ($group['allow_duplicates'] ?? false);
         $group['paid_extra'] = (bool) ($group['paid_extra'] ?? false);
+        $group['prices'] = collect($group['prices'] ?? [])
+            ->only(array_map('strval', $group['allowed_ids']))
+            ->filter(fn ($price) => $price !== null && $price !== '')
+            ->mapWithKeys(fn ($price, $id) => [(string) $id => round((float) $price, 2)])
+            ->all();
 
         if ($group['kind'] === 'item') {
             $category = Category::query()->find($group['category_id'] ?? null);
@@ -110,6 +117,7 @@ class SaveMealDealRequest extends FormRequest
             $group['label'] = $category->name;
             $group['option_id'] = null;
             $group['dependencies'] = [];
+            $group['prices'] = [];
             $validChoiceCount = Item::query()->where('category_id', $category->id)->whereIn('id', $group['allowed_ids'])->count();
         } else {
             $option = Option::query()->find($group['option_id'] ?? null);

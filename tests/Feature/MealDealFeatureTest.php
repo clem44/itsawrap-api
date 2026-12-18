@@ -52,8 +52,9 @@ class MealDealFeatureTest extends TestCase
             ->assertSee('Create Meal Deal')
             ->assertSee('Edit Meal Deal')
             ->assertSee('Delete Meal Deal')
-            ->assertSee('Set dependent option')
+            ->assertSee('Set deal price or dependency')
             ->assertSee('Add dependency')
+            ->assertSee('Deal price')
             ->assertSee('name="allergens"', false)
             ->assertSee('name="additional_info"', false)
             ->assertSee('name="service_charge_percent"', false)
@@ -122,6 +123,80 @@ class MealDealFeatureTest extends TestCase
 
         $this->actingAs($admin)->delete(route('admin.meal-deals.destroy', $deal))->assertRedirect();
         $this->assertSoftDeleted($deal);
+    }
+
+    public function test_option_choice_can_have_a_meal_deal_price_and_expose_its_savings(): void
+    {
+        $this->seed();
+        $deal = MealDeal::query()->where('name', 'The Albena')->firstOrFail();
+        $groups = $deal->selection_groups;
+        $chickenId = $groups[0]['allowed_ids'][0];
+        $deal->primaryItem->itemOptions()
+            ->where('option_id', $groups[0]['option_id'])
+            ->firstOrFail()->itemOptionValues()
+            ->where('option_value_id', $chickenId)
+            ->firstOrFail()->update(['price' => 12]);
+
+        $admin = User::query()->create([
+            'firstname' => 'Admin', 'lastname' => 'User', 'username' => 'deal-price-admin',
+            'email' => 'deal-price-admin@example.com', 'password' => Hash::make('password'), 'role_id' => 1,
+        ]);
+        $groups[0]['prices'] = [$chickenId => '11.00'];
+        $invalidGroups = $groups;
+        $invalidGroups[0]['prices'][$chickenId] = '-1.00';
+        $this->actingAs($admin)->put(route('admin.meal-deals.update', $deal), [
+            'name' => $deal->name,
+            'base_price' => $deal->base_price,
+            'service_charge_rate' => $deal->service_charge_rate,
+            'primary_category_id' => $deal->primary_category_id,
+            'primary_item_id' => $deal->primary_item_id,
+            'selection_groups' => $invalidGroups,
+        ])->assertSessionHasErrors(["selection_groups.0.prices.{$chickenId}"]);
+
+        $this->actingAs($admin)->put(route('admin.meal-deals.update', $deal), [
+            'name' => $deal->name,
+            'base_price' => $deal->base_price,
+            'service_charge_rate' => $deal->service_charge_rate,
+            'primary_category_id' => $deal->primary_category_id,
+            'primary_item_id' => $deal->primary_item_id,
+            'selection_groups' => $groups,
+            'is_active' => 1,
+        ])->assertRedirect(route('admin.meal-deals.index'))->assertSessionHasNoErrors();
+
+        $deal->refresh();
+        $this->assertSame(11.0, (float) $deal->selection_groups[0]['prices'][(string) $chickenId]);
+        $definition = $this->getJson('/api/guest/meal-deals')->assertOk()->json('meal_deals.0');
+        $chicken = collect($definition['eligible_items'][0]['item_options'][0]['item_option_values'])
+            ->firstWhere('choice_id', $chickenId);
+        $this->assertSame(11.0, (float) $chicken['price']);
+        $this->assertSame(12.0, (float) $chicken['regular_price']);
+        $this->assertSame(1.0, (float) $chicken['savings']);
+
+        $selection = [
+            'meal_deal_id' => $deal->id,
+            'quantity' => 2,
+            'selections' => collect($deal->selection_groups)->mapWithKeys(fn (array $group) => [
+                $group['key'] => array_slice($group['allowed_ids'], 0, $group['min']),
+            ])->all(),
+        ];
+        $quote = $this->postJson('/api/guest/meal-deals/quote', ['meal_deals' => [$selection]])
+            ->assertOk()
+            ->assertJsonPath('meal_deals.0.extras_price', 11)
+            ->assertJsonPath('meal_deals.0.option_savings', 1)
+            ->assertJsonPath('option_savings', 2);
+        $this->assertSame(12.0, (float) $quote->json('meal_deals.0.selections.'.$deal->selection_groups[0]['key'].'.0.regular_price'));
+
+        Status::query()->firstOrCreate(['name' => 'pending']);
+        $customer = Customer::query()->create(['name' => 'Guest', 'source' => 'guest-web']);
+        $order = $this->postJson('/api/guest/orders', [
+            'customer_id' => $customer->id, 'subtotal' => 0, 'service_charge' => 0,
+            'total' => 0, 'is_delivery' => false, 'meal_deals' => [$selection],
+        ])->assertCreated()->assertJsonPath('meal_deals.0.option_savings', 1);
+        $this->assertDatabaseHas('order_item_options', [
+            'order_item_id' => $order->json('order_items.0.id'),
+            'option_value_id' => $chickenId,
+            'price' => 11,
+        ]);
     }
 
     public function test_admin_can_change_or_remove_a_meal_deal_service_charge(): void

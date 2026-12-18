@@ -24,4 +24,11 @@ class OrderMealDeal extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    public function optionSavings(): float
+    {
+        return round(collect($this->selections ?? [])
+            ->flatMap(fn ($choices) => is_array($choices) && array_is_list($choices) ? $choices : [])
+            ->sum(fn ($choice) => (float) ($choice['savings'] ?? 0)), 2);
+    }
 }

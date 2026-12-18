@@ -262,6 +262,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'max', type: 'integer', example: 1),
         new OA\Property(property: 'allow_duplicates', type: 'boolean', example: false),
         new OA\Property(property: 'paid_extra', type: 'boolean', example: false),
+        new OA\Property(property: 'prices', type: 'object', description: 'Optional Meal Deal prices keyed by allowed option value ID. Omitted values use the group pricing rule.', additionalProperties: new OA\AdditionalProperties(type: 'number', format: 'float')),
         new OA\Property(property: 'allowed_ids', type: 'array', items: new OA\Items(type: 'integer')),
         new OA\Property(
             property: 'dependencies',
@@ -332,6 +333,8 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'primary_media', ref: '#/components/schemas/PrimaryMedia', nullable: true),
         ]),
         new OA\Property(property: 'price', type: 'number', format: 'float', example: 0),
+        new OA\Property(property: 'regular_price', type: 'number', format: 'float', description: 'Regular price for this eligible item and choice.', example: 12.00),
+        new OA\Property(property: 'savings', type: 'number', format: 'float', description: 'Difference from regular price when an explicit Meal Deal price is set.', example: 1.00),
         new OA\Property(
             property: 'option_dependency',
             description: 'Present when this choice triggers a dependent option; otherwise null.',
@@ -419,6 +422,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'quantity', type: 'integer'),
         new OA\Property(property: 'base_price', type: 'string'),
         new OA\Property(property: 'extras_price', type: 'string'),
+        new OA\Property(property: 'option_savings', type: 'number', format: 'float', description: 'Per-unit savings from explicitly discounted option choices.'),
         new OA\Property(property: 'service_charge', type: 'string'),
         new OA\Property(property: 'selections', type: 'object', description: 'Purchase-time snapshot of selected names and prices.'),
     ]
@@ -624,6 +628,9 @@ use OpenApi\Attributes as OA;
                 new OA\Property(property: 'quantity', type: 'integer'),
                 new OA\Property(property: 'comment', type: 'string', nullable: true),
                 new OA\Property(property: 'line_total', type: 'number', format: 'float'),
+                new OA\Property(property: 'is_reward_item', type: 'boolean', example: false),
+                new OA\Property(property: 'reward_discount_amount', type: 'string', nullable: true, example: '12.50', description: 'What this line would have cost had it not been redeemed for free. Null for a non-reward line.'),
+                new OA\Property(property: 'reward_type', type: 'string', nullable: true, enum: ['purchase', 'referral'], description: 'Which kind of reward paid for this line. Null for a non-reward line.'),
                 new OA\Property(property: 'options', type: 'array', items: new OA\Items(
                     properties: [
                         new OA\Property(property: 'option_value_id', type: 'integer'),

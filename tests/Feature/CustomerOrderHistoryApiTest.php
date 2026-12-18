@@ -185,6 +185,71 @@ class CustomerOrderHistoryApiTest extends TestCase
             ->assertJsonPath('data.1.is_reward', false);
     }
 
+    public function test_order_items_expose_redeemed_reward_lines_and_their_value(): void
+    {
+        [$user, $customer] = $this->customerScenario();
+        $status = Status::query()->create(['name' => 'pending']);
+        $item = $this->wrapItem();
+        $category = Category::query()->where('name', 'Wraps')->firstOrFail();
+
+        $rewardProgram = \App\Models\RewardProgram::query()->create([
+            'name' => 'Wrap Rewards',
+            'is_active' => true,
+            'earn_category_id' => $category->id,
+            'qualifying_item_quantity_required' => 6,
+            'reward_category_id' => $category->id,
+            'reward_quantity' => 1,
+        ]);
+
+        $referralProgram = \App\Models\ReferralProgram::query()->create([
+            'name' => 'Share a wrap',
+            'is_active' => true,
+            'required_referrals' => 5,
+            'reward_category_id' => $category->id,
+            'reward_quantity' => 1,
+        ]);
+
+        $order = $this->placeOrder($customer, $status, $item);
+        $order->forceFill(['is_reward' => true])->save();
+
+        // A purchase-reward redemption: `reward_program_id` set.
+        $order->orderItems()->create([
+            'item_id' => $item->id,
+            'price' => 12.50,
+            'quantity' => 1,
+            'is_reward_item' => true,
+            'reward_program_id' => $rewardProgram->id,
+            'reward_discount_amount' => 12.50,
+        ]);
+
+        // A referral-reward redemption: `referral_program_id` set instead.
+        $order->orderItems()->create([
+            'item_id' => $item->id,
+            'price' => 11.00,
+            'quantity' => 1,
+            'is_reward_item' => true,
+            'referral_program_id' => $referralProgram->id,
+            'reward_discount_amount' => 11.00,
+        ]);
+
+        // A plain, non-reward line (already added by placeOrder()) must
+        // report `null`/`false`, not leak reward_discount_amount.
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/me/orders/'.$order->number)
+            ->assertOk()
+            ->assertJsonPath('order_items.0.is_reward_item', false)
+            ->assertJsonPath('order_items.0.reward_discount_amount', null)
+            ->assertJsonPath('order_items.0.reward_type', null)
+            ->assertJsonPath('order_items.1.is_reward_item', true)
+            ->assertJsonPath('order_items.1.reward_discount_amount', '12.50')
+            ->assertJsonPath('order_items.1.reward_type', 'purchase')
+            ->assertJsonPath('order_items.2.is_reward_item', true)
+            ->assertJsonPath('order_items.2.reward_discount_amount', '11.00')
+            ->assertJsonPath('order_items.2.reward_type', 'referral');
+    }
+
     public function test_customer_cannot_fetch_another_customers_order_by_number(): void
     {
         [$user, $customer] = $this->customerScenario();
